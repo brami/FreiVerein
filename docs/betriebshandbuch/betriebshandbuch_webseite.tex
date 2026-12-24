@@ -462,6 +462,24 @@ ssh fkjs@10.10.2.20 cat /etc/fv-web/proxy-caddy.txt \
         der Hauptdomain (und www) auf \cmd{5.9.152.26} setzen.
 \end{enumerate}
 
+\subsubsection*{Weitere Installationen}
+
+FreiVerein lässt sich mehrfach betreiben, z.\,B.\ für einen anderen Verein -- jeweils auf
+einem \textbf{eigenen Server bzw.\ einer eigenen VM} mit eigener Einstellungsdatei.
+Zwei Installationen auf demselben Server gehen nicht (feste Pfade und Dienstnamen).
+\begin{itemize}
+  \item \textbf{Eigener vServer:} wie in Abschnitt~\ref{sec:neu}, ohne \cmd{-x} und
+        \cmd{-I}; Caddy holt die Zertifikate selbst.
+  \item \textbf{Weitere VM auf prox01}, gleicher Proxy:
+\begin{befehl}
+./prox01-vm-freiverein.sh --id 221 --name andererverein --domain neu.example.de
+\end{befehl}
+        VMID und Adresse folgen dem Schema (221 $\rightarrow$ \cmd{10.10.2.21}). Das
+        Skript zeigt danach den passenden Aufruf mit \pfad{andererverein.env}; der Eintrag
+        beim Proxy heißt \pfad{/etc/caddy/sites/andererverein.caddy}. Mail braucht wieder
+        eine eigene öffentliche IPv4.
+\end{itemize}
+
 \begin{dshinweis}[title={Mail auf prox01}]
 Ein Mailserver braucht eine eigene öffentliche Adresse mit passendem Reverse-DNS
 (PTR). Dafür wird bei Hetzner eine \textbf{zusätzliche IPv4} gebucht und auf prox01 per
