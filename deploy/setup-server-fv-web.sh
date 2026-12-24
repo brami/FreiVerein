@@ -102,6 +102,8 @@ APP_ADMIN=""
 APP_ADMIN_MAIL=""
 WITH_MAIL=0
 ZUSATZ_DOMAINS=""                           # weitere Domains (Leerzeichen-getrennt, ASCII/Punycode)
+WEB_PROXY=""                                # -x: Reverse Proxy davor (IPv4), leer = Server selbst am Netz
+PUBLIC_IP=""                                # -I: öffentliche IPv4, wenn der Server hinter NAT steht
 MAIL_HOST="${MAIL_HOST:-}"                  # leer: mail.<domain>
 POSTMASTER=""
 
@@ -112,7 +114,7 @@ Aufruf: $0 -H <server> -d <domain> [Optionen]
 Einstellungsdatei (empfohlen):
   -f <datei>      Einstellungen dieses Servers lesen und – mit den Änderungen aus den
                   übrigen Optionen – zurückschreiben (wird beim ersten Mal angelegt).
-                  Dauerhaft gespeichert: -H -d -A -W -M -X -P -e -B -R -u -n -t -p -S. Nicht gespeichert: -c -U -N -L -r -a -m -y.
+                  Dauerhaft gespeichert: -H -d -A -x -I -W -M -X -P -e -B -R -u -n -t -p -S. Nicht gespeichert: -c -U -N -L -r -a -m -y.
 
 Pflicht (ohne -f bzw. beim ersten Aufruf mit -f):
   -H <server>     IP-Adresse oder Name des vServers
@@ -150,6 +152,14 @@ Mailserver:
   -P <e-mail>     Betreuung: Ziel für postmaster@, abuse@, root@ …
                   (Standard: erste Adresse aus FV_ADMINS)
 
+Hinter einem Reverse Proxy (z. B. Proxmox-Host mit NAT, Container mit Caddy):
+  -x <ip>         IPv4 des Reverse Proxys. Caddy auf diesem Server spricht dann nur
+                  HTTP (Port 80, nur vom Proxy erreichbar); Zertifikate und HTTPS macht
+                  der Proxy. Das Skript gibt den passenden Eintrag für ihn aus.
+                  Abschalten: in der Einstellungsdatei WEB_PROXY leeren.
+  -I <ipv4>       öffentliche IPv4, auf die das DNS zeigen soll (bei NAT); für die
+                  DNS-Prüfung und den Mailserver. Standard: -H bzw. die eigene Adresse.
+
 Optional:
   -W              www.<domain> zusätzlich einrichten (leitet auf <domain> um)
   -e <email>      Kontakt-E-Mail für die Zertifikatsstelle (nicht nötig)
@@ -169,7 +179,7 @@ HILFE
 }
 
 # Einstellungen, die in der Datei (-f) gespeichert werden
-DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
+DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS WEB_PROXY PUBLIC_IP WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
            REPO_URL ADMIN_USER NEW_HOSTNAME TIMEZONE SSH_PORT SKIP_HARDEN)
 EINSTELLUNGEN=""
 declare -A AUS_DATEI=()     # so beim Start in der Datei
@@ -218,7 +228,7 @@ einstellungen_schreiben() {
   fi
 }
 
-OPTSTRING=":f:H:d:A:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
+OPTSTRING=":f:H:d:A:x:I:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
 while getopts "$OPTSTRING" opt; do
   case "$opt" in
     f) EINSTELLUNGEN="$OPTARG" ;;
@@ -235,6 +245,8 @@ while getopts "$OPTSTRING" opt; do
     f) ;;
     H) SERVER="$OPTARG" ;;
     A) ZUSATZ_NEU+=("$OPTARG") ;;
+    x) WEB_PROXY="$OPTARG" ;;
+    I) PUBLIC_IP="$OPTARG" ;;
     d) DOMAIN="$OPTARG" ;;
     r) GIT_REF="$OPTARG" ;;
     R) REPO_URL="$OPTARG" ;;
@@ -305,6 +317,9 @@ MAIL_HOST="${MAIL_HOST:-mail.$DOMAIN}"
   || { echo "Ungültige E-Mail-Adresse für -P: $POSTMASTER" >&2; exit 2; }
 for v in "$ACME_EMAIL" "$BACKUP_REPO" "$TIMEZONE" "$NEW_HOSTNAME" "$REPO_URL"; do
   [[ "$v" != *[\"\$\`\\[:space:]]* ]] || { echo "Unzulässige Zeichen in einer Option: $v" >&2; exit 2; }
+done
+for v in WEB_PROXY PUBLIC_IP; do
+  [[ -z "${!v}" || "${!v}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || { echo "$v muss eine IPv4-Adresse sein (ist: ${!v})." >&2; exit 2; }
 done
 for v in WITH_WWW WITH_MAIL SKIP_HARDEN; do
   [[ "${!v}" == 0 || "${!v}" == 1 ]] || { echo "$v muss 0 oder 1 sein (ist: ${!v})." >&2; exit 2; }
@@ -463,11 +478,19 @@ dns_preflight() {
   log "DNS-Vorabprüfung (Resolver: $DNS_RESOLVER)"
   command -v dig >/dev/null || { log "WARNUNG: 'dig' fehlt – DNS-Prüfung übersprungen."; return 0; }
   local ip4 ip6 d a_list aaaa_list name caa
-  if [[ "$SERVER" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then ip4="$SERVER"
+  if [[ -n "$PUBLIC_IP" ]]; then ip4="$PUBLIC_IP"
+  elif [[ "$SERVER" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then ip4="$SERVER"
   else ip4=$(q A "$SERVER" | grep -E '^[0-9.]+$' | head -n1 || true); fi
   # shellcheck disable=SC2016
   ip6=$(ssh "${SSH_OPTS[@]}" "$TARGET" \
         'ip -6 -o addr show scope global 2>/dev/null | awk "{print \$4}" | cut -d/ -f1 | grep -v "^f[cd]" | head -n1' 2>/dev/null || true)
+  if [[ -n "$WEB_PROXY" && -z "$PUBLIC_IP" ]]; then
+    log "WARNUNG: -x ohne -I – die DNS-Prüfung vergleicht mit $SERVER statt mit der öffentlichen IPv4."
+  fi
+  if [[ -n "$WEB_PROXY" ]]; then
+    ip6=""   # AAAA zeigt auf den Proxy, nicht auf diesen Server
+    log "Server hinter Reverse Proxy $WEB_PROXY: DNS muss auf ${ip4:-die öffentliche IPv4} zeigen (AAAA auf den Proxy)."
+  fi
   log "Server: IPv4 ${ip4:-unbekannt} | IPv6 ${ip6:-keine}"
   local domains=("$DOMAIN") z; [[ $WITH_WWW -eq 1 ]] && domains+=("www.$DOMAIN")
   for z in $ZUSATZ_DOMAINS; do domains+=("$z"); [[ $WITH_WWW -eq 1 ]] && domains+=("www.$z"); done
@@ -483,7 +506,9 @@ dns_preflight() {
     else
       log "  OK      $d: A -> $(tr '\n' ' ' <<<"$a_list")"
     fi
-    if [[ -n "$aaaa_list" ]]; then
+    if [[ -n "$aaaa_list" && -n "$WEB_PROXY" ]]; then
+      log "  HINWEIS $d: AAAA -> $(tr '\n' ' ' <<<"$aaaa_list")(nicht geprüft, muss auf den Proxy zeigen)"
+    elif [[ -n "$aaaa_list" ]]; then
       if [[ -n "$ip6" ]] && grep -qix "$ip6" <<<"$aaaa_list"; then
         log "  OK      $d: AAAA -> $ip6"
       else
@@ -507,6 +532,7 @@ dns_preflight() {
     printf '    %s\n' "${DNS_FIXES[@]}" | awk '!seen[$0]++'
   fi
   if [[ $DNS_PROBLEMS -eq 0 ]]; then log "DNS-Prüfung: alles in Ordnung."
+  elif [[ -n "$WEB_PROXY" ]]; then log "DNS-Prüfung: $DNS_PROBLEMS Problem(e). Ohne Korrektur erhält der Reverse Proxy kein Zertifikat."
   else log "DNS-Prüfung: $DNS_PROBLEMS Problem(e). Ohne Korrektur erhält Caddy kein Zertifikat."; fi
 }
 dns_preflight
@@ -525,9 +551,9 @@ fi
 REMOTE_TAR=""
 run_remote() {  # $1 = Phase, Skript kommt über stdin
   local envs
-  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q' \
+  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q WEB_PROXY=%q PUBLIC_IP=%q' \
     "$1" "$ADMIN_USER" "$TIMEZONE" "$NEW_HOSTNAME" "$DOMAIN" "$WITH_WWW" "$ACME_EMAIL" "$BACKUP_REPO" "$STAMP" "$SSH_PORT" \
-    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS")
+    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS" "$WEB_PROXY" "$PUBLIC_IP")
   # shellcheck disable=SC2029  # Variablen sollen lokal expandiert werden
   ssh "${SSH_OPTS[@]}" "$TARGET" "$SUDO env $envs bash -s"
 }
@@ -992,6 +1018,20 @@ phase_tool() {
   set_kv "$DENV" DOMAIN "$DOMAIN"
   set_kv "$DENV" WITH_WWW "$WITH_WWW"
   set_kv "$DENV" ZUSATZ_DOMAINS "$ZUSATZ_DOMAINS"
+  set_kv "$DENV" WEB_PROXY "$WEB_PROXY"
+  set_kv "$DENV" PUBLIC_IP "$PUBLIC_IP"
+  # Firewall für die Webseite: direkt am Netz 80/443 für alle, hinter Proxy nur 80 vom Proxy
+  if command -v ufw >/dev/null; then
+    if [[ -n "$WEB_PROXY" ]]; then
+      ufw allow proto tcp from "$WEB_PROXY" to any port 80 comment 'HTTP vom Reverse Proxy' >/dev/null
+      for r in 80/tcp 443/tcp 443/udp; do ufw --force delete allow "$r" >/dev/null 2>&1 || true; done
+      log "Hinter Reverse Proxy $WEB_PROXY: Port 80 nur vom Proxy, 443 geschlossen."
+    else
+      ufw allow 80/tcp  comment 'HTTP (Zertifikat, Weiterleitung)' >/dev/null
+      ufw allow 443/tcp comment 'HTTPS' >/dev/null
+      ufw allow 443/udp comment 'HTTP/3' >/dev/null
+    fi
+  fi
   set_kv "$DENV" ACME_EMAIL "$ACME_EMAIL"
 
   # Domain in den Einstellungen der Anwendung (bei jedem Lauf, auch mit -U)
@@ -1059,6 +1099,7 @@ DOMAIN="$(getkv "$DENV" DOMAIN)"
 WITH_WWW="$(getkv "$DENV" WITH_WWW)"
 ACME_EMAIL="$(getkv "$DENV" ACME_EMAIL)"
 ZUSATZ_DOMAINS="$(getkv "$DENV" ZUSATZ_DOMAINS || true)"   # leiten auf $DOMAIN um (-A)
+WEB_PROXY="$(getkv "$DENV" WEB_PROXY || true)"             # Reverse Proxy davor (-x)
 MAIL_HOST="$(getkv "$DENV" MAIL_HOST || true)"   # nur mit Mailserver (-M)
 MAIL_WEB="$(getkv "$DENV" MAIL_WEB || true)"     # z. B. mta-sts.<domain>, wenn DNS stimmt
 
@@ -1103,8 +1144,13 @@ HTML
 write_caddyfile() {  # $1 = app | platzhalter
   local tmp; tmp="$(mktemp)"
   [[ "$1" == app ]] && wartungsseite
+  # Hinter einem Reverse Proxy: nur HTTP (Präfix http://); der Anwendung die Kopfzeilen
+  # X-Forwarded-* des Proxys weiterreichen (echte Absender-IP, https für Django).
+  # trusted_proxies direkt bei reverse_proxy (Caddy 2.6 aus Debian kennt die globale Option nicht)
+  local S=""
+  [[ -n "$WEB_PROXY" ]] && S="http://"
   {
-    if [[ -n "$ACME_EMAIL" ]]; then printf '{\n\temail %s\n}\n\n' "$ACME_EMAIL"; fi
+    if [[ -z "$WEB_PROXY" && -n "$ACME_EMAIL" ]]; then printf '{\n\temail %s\n}\n\n' "$ACME_EMAIL"; fi
     cat <<CADDY
 # Webseite Förderverein KF/JF Kreuzau (angelegt von setup-server-fv-web.sh)
 (sicherheit) {
@@ -1118,7 +1164,7 @@ write_caddyfile() {  # $1 = app | platzhalter
 	}
 }
 
-$DOMAIN {
+${S}$DOMAIN {
 	import sicherheit
 	log {
 		output file /var/log/caddy/fv-web.log {
@@ -1148,7 +1194,9 @@ CADDY
 		file_server
 	}
 	handle {
-		reverse_proxy unix//run/fv-web/gunicorn.sock
+		reverse_proxy unix//run/fv-web/gunicorn.sock {
+			@@VERTRAUEN@@
+		}
 	}
 	# Anwendung antwortet nicht (Update, Neustart, Ausfall): Wartungsseite statt leerer Fehlerseite
 	handle_errors {
@@ -1172,15 +1220,15 @@ CADDY
 CADDY
     fi
     if [[ "$WITH_WWW" == 1 ]]; then
-      printf '\nwww.%s {\n\tredir https://%s{uri} permanent\n}\n' "$DOMAIN" "$DOMAIN"
+      printf '\n%swww.%s {\n\tredir https://%s{uri} permanent\n}\n' "$S" "$DOMAIN" "$DOMAIN"
     fi
     local z
     for z in $ZUSATZ_DOMAINS; do
       # weitere Domains (z. B. mit Umlaut) leiten auf die Hauptdomain um
       if [[ "$WITH_WWW" == 1 ]]; then
-        printf '\n%s, www.%s {\n\tredir https://%s{uri} permanent\n}\n' "$z" "$z" "$DOMAIN"
+        printf '\n%s%s, %swww.%s {\n\tredir https://%s{uri} permanent\n}\n' "$S" "$z" "$S" "$z" "$DOMAIN"
       else
-        printf '\n%s {\n\tredir https://%s{uri} permanent\n}\n' "$z" "$DOMAIN"
+        printf '\n%s%s {\n\tredir https://%s{uri} permanent\n}\n' "$S" "$z" "$DOMAIN"
       fi
     done
     if [[ -n "$MAIL_HOST" ]]; then
@@ -1188,17 +1236,45 @@ CADDY
       printf '\nhttp://%s {\n\thandle /.well-known/acme-challenge/* {\n\t\troot * /var/lib/fv-mail/acme\n\t\tfile_server\n\t}\n\thandle {\n\t\tredir https://%s{uri}\n\t}\n}\n' "$MAIL_HOST" "$DOMAIN"
     fi
     if [[ " $MAIL_WEB " == *" mta-sts.$DOMAIN "* ]]; then
-      printf '\nmta-sts.%s {\n\timport sicherheit\n\troot * /var/lib/fv-mail/www/mta-sts\n\tfile_server\n}\n' "$DOMAIN"
+      printf '\n%smta-sts.%s {\n\timport sicherheit\n\troot * /var/lib/fv-mail/www/mta-sts\n\tfile_server\n}\n' "$S" "$DOMAIN"
     fi
   } > "$tmp"
+  if [[ -n "$WEB_PROXY" ]]; then sed -i "s|@@VERTRAUEN@@|trusted_proxies $WEB_PROXY/32|" "$tmp"
+  else sed -i '/@@VERTRAUEN@@/d' "$tmp"; fi
   if caddy validate --adapter caddyfile --config "$tmp" >/dev/null 2>&1; then
     install -m 644 "$tmp" /etc/caddy/Caddyfile; rm -f "$tmp"
     systemctl reload caddy 2>/dev/null || systemctl restart caddy
     log "Caddyfile geschrieben ($1) und geladen."
+    proxy_eintrag
   else
     caddy validate --adapter caddyfile --config "$tmp" 2>&1 | tail -5 || true
     rm -f "$tmp"; log "FEHLER: Caddyfile ungültig – unverändert gelassen."; exit 1
   fi
+}
+
+# Eintrag für den vorgeschalteten Reverse Proxy (Caddy) – nur mit WEB_PROXY
+proxy_eintrag() {
+  local f=/etc/fv-web/proxy-caddy.txt ich namen z
+  if [[ -z "$WEB_PROXY" ]]; then rm -f "$f"; return 0; fi
+  ich="$( (ip -4 route get "$WEB_PROXY" 2>/dev/null || true) | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
+  namen="$DOMAIN"
+  [[ "$WITH_WWW" == 1 ]] && namen+=", www.$DOMAIN"
+  for z in $ZUSATZ_DOMAINS; do namen+=", $z"; [[ "$WITH_WWW" == 1 ]] && namen+=", www.$z"; done
+  [[ " $MAIL_WEB " == *" mta-sts.$DOMAIN "* ]] && namen+=", mta-sts.$DOMAIN"
+  {
+    echo "# FreiVerein ($DOMAIN) – Eintrag für den Reverse Proxy $WEB_PROXY (Caddy)."
+    echo "# Erzeugt von setup-server-fv-web.sh / fv-web-update; beim Proxy z. B. als"
+    echo "# /etc/caddy/sites/$DOMAIN.caddy ablegen und Caddy neu laden. Der Proxy holt die"
+    echo "# Zertifikate; dieser Server (${ich:-?}) spricht nur HTTP auf Port 80."
+    echo
+    printf '%s {\n\treverse_proxy %s:80\n}\n' "$namen" "${ich:-IP-DIESES-SERVERS}"
+    if [[ -n "$MAIL_HOST" ]]; then
+      echo
+      echo "# Mailserver: Zertifikat holt certbot auf diesem Server (nur HTTP, Port 80)"
+      printf 'http://%s {\n\treverse_proxy %s:80\n}\n' "$MAIL_HOST" "${ich:-IP-DIESES-SERVERS}"
+    fi
+  } > "$f"
+  chmod 644 "$f"
 }
 
 gesund() {
@@ -1458,7 +1534,8 @@ if [[ -e /srv/fv-web/current/manage.py ]]; then
   dienst fv-web "Webseite"
   dienst fv-web-newsletter "Newsletter-Versand"
 fi
-if [[ -n "$DOMAIN" ]]; then
+WEB_PROXY="$(grep -m1 '^WEB_PROXY=' /etc/fv-web/deploy.env 2>/dev/null | cut -d= -f2- | tr -d '"')"
+if [[ -n "$DOMAIN" && -z "$WEB_PROXY" ]]; then   # hinter Proxy liegt das Zertifikat dort
   zert="$(find /var/lib/caddy -name "$DOMAIN.crt" -path '*certificates*' 2>/dev/null | head -n1)"
   if [[ -n "$zert" ]]; then laeuft_ab "$zert" "der Webseite"
   else hinweis "Zertifikat der Webseite noch nicht vorhanden"; fi
@@ -1641,6 +1718,7 @@ phase_mail() {
 
   step "Mailserver: Netz, Reverse-DNS"
   ip4="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
+  [[ -n "$PUBLIC_IP" ]] && ip4="$PUBLIC_IP"   # hinter NAT: die öffentliche Adresse
   ip6="$(ip -6 route get 2606:4700:4700::1111 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
   [[ "$ip6" == f[cd]* || "$ip6" == fe80* ]] && ip6=""
   set_kv "$MENV" MAIL_IPV4 "$ip4"
@@ -2870,7 +2948,11 @@ phase_summary() {
   log "System:       $PRETTY_NAME, Kernel $(uname -r), Hostname $(hostnamectl --static)"
   log "Admin:        $ADMIN_USER | Firewall: $(ufw status | head -n1) | fail2ban: $(systemctl is-active fail2ban)"
   /usr/local/sbin/fv-web-status >/dev/null 2>&1 || true
-  log "Zustand:      $(curl -s --max-time 10 -H "Host: $DOMAIN" -H 'X-Forwarded-Proto: https' http://localhost/health 2>/dev/null || echo 'nicht erreichbar') (https://$DOMAIN/health)"
+  log "Zustand:      $(curl -s --max-time 10 --unix-socket /run/fv-web/gunicorn.sock -H "Host: $DOMAIN" -H 'X-Forwarded-Proto: https' http://localhost/health 2>/dev/null || echo 'nicht erreichbar') (https://$DOMAIN/health)"
+  if [[ -s /etc/fv-web/proxy-caddy.txt ]]; then
+    log "Reverse Proxy: diesen Eintrag beim Proxy ablegen (auch in /etc/fv-web/proxy-caddy.txt):"
+    sed 's/^/    /' /etc/fv-web/proxy-caddy.txt
+  fi
   log "Dienste:      fv-web $(systemctl is-active fv-web 2>/dev/null || true) | newsletter $(systemctl is-active fv-web-newsletter 2>/dev/null || true) | caddy $(systemctl is-active caddy) | postgresql $(systemctl is-active postgresql)"
   if app_installed; then
     log "Anwendung:    $(grep '^Stand' "$BASE/current/.release" | cut -d: -f2- | xargs)"
