@@ -73,6 +73,15 @@ def _funktion(text, name):
     return text[m.start():weiter.start() if weiter else len(text)]
 
 
+def _caddy_funktionen(tmp_path):
+    text = (_funktion(UPDATE, "wartungsseite") + _funktion(UPDATE, "write_caddyfile")
+            + _funktion(UPDATE, "proxy_eintrag"))
+    # in eine Sandbox umlenken: Zielpfade, Dienstverwaltung, Besitzrechte
+    return (text.replace("/etc/caddy/Caddyfile", str(tmp_path / "Caddyfile"))
+                .replace("/etc/fv-web/proxy-caddy.txt", str(tmp_path / "proxy-caddy.txt"))
+                .replace("install -d -o root -g root -m 755", "install -d -m 755"))
+
+
 @pytest.mark.skipif(subprocess.run(["which", "caddy"], capture_output=True).returncode != 0,
                     reason="caddy nicht installiert")
 @pytest.mark.parametrize("mail", [False, True])
@@ -80,16 +89,12 @@ def _funktion(text, name):
 def test_caddyfile_gueltig_und_mit_wartungsseite(tmp_path, modus, mail):
     """Die von fv-web-update erzeugte Caddy-Konfiguration ist gültig (echtes caddy validate);
     im Anwendungsbetrieb zeigt sie bei 502/503/504 die Wartungsseite."""
-    funktionen_text = _funktion(UPDATE, "wartungsseite") + _funktion(UPDATE, "write_caddyfile")
-    # in eine Sandbox umlenken: Zielpfade, Dienstverwaltung, Besitzrechte
-    funktionen_text = (funktionen_text
-                       .replace("/etc/caddy/Caddyfile", str(tmp_path / "Caddyfile"))
-                       .replace("install -d -o root -g root -m 755", "install -d -m 755"))
+    funktionen_text = _caddy_funktionen(tmp_path)
     skript = f"""
 set -euo pipefail
 DATA={tmp_path}/data; DOMAIN=foerderverein.example; WITH_WWW=1; ACME_EMAIL=a@example.org
 MAIL_HOST={"mail.foerderverein.example" if mail else '""'}; MAIL_WEB={"mta-sts.foerderverein.example" if mail else '""'}
-ZUSATZ_DOMAINS={'"xn--frderverein-yrc.example kurz.example"' if mail else '""'}
+ZUSATZ_DOMAINS={'"xn--frderverein-yrc.example kurz.example"' if mail else '""'}; WEB_PROXY=""
 log() {{ echo "$*"; }}
 systemctl() {{ :; }}
 {funktionen_text}
@@ -107,6 +112,7 @@ write_caddyfile {modus}
         assert "wird gerade aktualisiert" in seite
     else:
         assert "handle_errors" not in caddyfile
+    assert "@@VERTRAUEN@@" not in caddyfile and "trusted_proxies" not in caddyfile
     if mail:
         assert "http://mail.foerderverein.example {" in caddyfile
         assert "/var/lib/fv-mail/acme" in caddyfile
@@ -117,6 +123,55 @@ write_caddyfile {modus}
         assert "kurz.example, www.kurz.example {" in caddyfile
     else:
         assert "fv-mail" not in caddyfile
+
+
+@pytest.mark.skipif(subprocess.run(["which", "caddy"], capture_output=True).returncode != 0,
+                    reason="caddy nicht installiert")
+def test_caddyfile_hinter_reverse_proxy(tmp_path):
+    """-x: Caddy spricht nur HTTP, glaubt dem Proxy die X-Forwarded-Kopfzeilen; der Eintrag
+    für den Proxy enthält alle Namen und ist selbst gültige Caddy-Konfiguration."""
+    skript = f"""
+set -euo pipefail
+DATA={tmp_path}/data; DOMAIN=foerderverein.example; WITH_WWW=1; ACME_EMAIL=a@example.org
+MAIL_HOST=mail.foerderverein.example; MAIL_WEB=mta-sts.foerderverein.example
+ZUSATZ_DOMAINS="kurz.example"; WEB_PROXY=10.10.2.10
+log() {{ echo "$*"; }}
+systemctl() {{ :; }}
+{_caddy_funktionen(tmp_path)}
+write_caddyfile app
+"""
+    r = subprocess.run(["bash", "-c", skript], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    caddyfile = (tmp_path / "Caddyfile").read_text()
+    v = subprocess.run(["caddy", "validate", "--adapter", "caddyfile",
+                        "--config", str(tmp_path / "Caddyfile")], capture_output=True, text=True)
+    assert v.returncode == 0, v.stdout + v.stderr
+    assert "trusted_proxies 10.10.2.10/32" in caddyfile
+    assert "@@VERTRAUEN@@" not in caddyfile
+    assert "email" not in caddyfile                         # kein eigenes Zertifikat
+    # jeder Website-Block nur HTTP
+    for zeile in caddyfile.splitlines():
+        if zeile.endswith("{") and not zeile.startswith(("\t", " ", "(", "{", "#")) \
+                and "." in zeile:
+            assert zeile.startswith("http://"), zeile
+    assert "http://foerderverein.example {" in caddyfile
+    assert "http://www.foerderverein.example {" in caddyfile
+    assert "http://kurz.example, http://www.kurz.example {" in caddyfile
+    assert "http://mta-sts.foerderverein.example {" in caddyfile
+    eintrag = (tmp_path / "proxy-caddy.txt").read_text()
+    assert ("foerderverein.example, www.foerderverein.example, kurz.example, www.kurz.example, "
+            "mta-sts.foerderverein.example {") in eintrag
+    assert "http://mail.foerderverein.example {" in eintrag and ":80" in eintrag
+    v = subprocess.run(["caddy", "validate", "--adapter", "caddyfile",
+                        "--config", str(tmp_path / "proxy-caddy.txt")], capture_output=True, text=True)
+    assert v.returncode == 0, v.stdout + v.stderr
+
+
+def test_proxy_modus_firewall_und_status():
+    werkzeug = zwischen(REMOTE, "phase_tool() {\n", "# --------------------------------------------------------------- Phase app")
+    assert 'ufw allow proto tcp from "$WEB_PROXY" to any port 80' in werkzeug
+    assert "if [[ -n \"$DOMAIN\" && -z \"$WEB_PROXY\" ]]" in _heredoc(REMOTE, "STATUS")
+    assert '[[ -n "$PUBLIC_IP" ]] && ip4="$PUBLIC_IP"' in MAIL
 
 
 # ------------------------------------------------------------- Mailserver (-M)
@@ -269,6 +324,12 @@ def test_einstellungsdatei_merkt_sich_optionen(tmp_path):
     assert _werte(datei)["ZUSATZ_DOMAINS"] == f"{PUNY} kurz.example"
     _aufruf(tmp_path, "-f", str(datei), "-A", "noch.example")
     assert _werte(datei)["ZUSATZ_DOMAINS"] == f"{PUNY} kurz.example noch.example"
+    # Proxy-Modus wird gespeichert, ungültige Adressen abgelehnt
+    _aufruf(tmp_path, "-f", str(datei), "-x", "10.10.2.10", "-I", "5.9.152.26")
+    w = _werte(datei)
+    assert w["WEB_PROXY"] == "10.10.2.10" and w["PUBLIC_IP"] == "5.9.152.26"
+    r = _aufruf(tmp_path, "-f", str(datei), "-x", "proxy.example")
+    assert r.returncode == 2 and "WEB_PROXY muss eine IPv4-Adresse sein" in r.stderr
     r = _aufruf(tmp_path, "-f", str(datei), "-A", "verein.example")
     assert r.returncode == 2 and "gleich der Domain" in r.stderr
     datei.write_text(datei.read_text().replace(" noch.example", ""))
