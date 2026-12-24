@@ -223,7 +223,7 @@ BACKUP_REPO="sftp://u12345@u12345.your-storagebox.de:23/fv-web"
 \end{befehl}
 
 \begin{itemize}
-  \item Gespeichert werden \cmd{-H -d -A -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
+  \item Gespeichert werden \cmd{-H -d -A -x -I -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
         Optionen (\cmd{-c -U -N -L -r -a -m -y}) nicht.
   \item Etwas abschalten (z.\,B.\ www): in der Datei auf \cmd{0} setzen.
   \item Die Datei enthält keine Passwörter. Sie gehört zu den Unterlagen der Betreuung
@@ -400,6 +400,78 @@ prüft, ob er schon erledigt ist.
 
 Protokolle der Einrichtung: lokal \pfad{logs/setup-<server>-<zeit>.log} neben dem
 Skript, auf dem Server \pfad{/var/log/fv-web-setup/}.
+
+\subsection{Hinter einem Reverse Proxy (z.\,B.\ auf prox01)}\label{sec:proxy}
+
+Läuft der Server nicht als eigener vServer, sondern als VM hinter einem zentralen
+\textbf{Reverse Proxy} -- so auf dem Proxmox-Server \cmd{prox01.deb-support.de} der
+Betreuung --, gibt es nur \emph{eine} öffentliche IPv4 für alle Dienste. Die Ports~80 und~443
+gehen an den Proxy (Container~210, \cmd{10.10.2.10}, Caddy); er holt die Zertifikate und
+reicht die Anfragen an die VM weiter. Dafür hat das Skript zwei Optionen:
+
+\begin{tabular}{@{}lp{0.72\textwidth}@{}}
+  \cmd{-x <proxy-ip>} & Proxy-Modus: Caddy in der VM spricht nur HTTP, übernimmt vom Proxy
+                        die echte Absender-Adresse und „https“; die Firewall lässt
+                        Port~80 nur vom Proxy zu; kein eigenes Webzertifikat. \\
+  \cmd{-I <ip>}       & Öffentliche IPv4, gegen die das Skript die DNS-Einträge prüft
+                        (Web und Mail). Im Proxy-Modus wird AAAA nicht geprüft.
+\end{tabular}
+
+\medskip
+Beide werden in der Einstellungsdatei gespeichert. Am Ende zeigt das Skript den
+\textbf{Eintrag für den Proxy} an; er liegt auch auf dem Server in
+\pfad{/etc/fv-web/proxy-caddy.txt} und wird bei jedem Update neu geschrieben
+(z.\,B.\ wenn Domains dazukommen).
+
+\subsubsection*{Ablauf auf prox01}
+
+Werte: VM~220 „freiverein“, \cmd{10.10.2.20} im DMZ-Netz, öffentliche IPv4
+\cmd{5.9.152.26}. Voraussetzung: VPN zu prox01 verbunden.
+
+\begin{enumerate}
+  \item \erledigt\textbf{VM anlegen} (Repository \cmd{claude-deb},
+        \pfad{proxmox/scripts}):
+\begin{befehl}
+./prox01-vm-freiverein.sh
+\end{befehl}
+        Legt die VM aus der Debian-13-Vorlage an (2~Kerne, 4~GB, 40~GB), setzt die
+        Proxmox-Firewall (Port~80 nur vom Proxy, VPN alles), gibt root die eigenen
+        SSH-Schlüssel und prüft den Internetzugang.
+  \item \erledigt\textbf{DNS} beim Domainanbieter: \cmd{neu.foerderverein-kf-jf-kreuzau.de}
+        \cmd{A 5.9.152.26}. \textbf{Kein} AAAA-Eintrag, solange die Gäste auf prox01 kein
+        IPv6 haben.
+  \item \erledigt\textbf{Einrichtungsskript} im Proxy-Modus:
+\begin{befehl}
+./setup-server-fv-web.sh -f kreuzau.env -H 10.10.2.20 \
+    -d neu.foerderverein-kf-jf-kreuzau.de \
+    -x 10.10.2.10 -I 5.9.152.26 -n fv-web \
+    -a <vorstandskonto> -m <e-mail>
+\end{befehl}
+  \item \erledigt\textbf{Eintrag beim Proxy} ablegen und Caddy neu laden:
+\begin{befehl}
+ssh root@10.10.2.20 cat /etc/fv-web/proxy-caddy.txt \
+  | ssh root@10.10.2.10 'cat > /etc/caddy/sites/freiverein.caddy
+                         && systemctl reload caddy'
+\end{befehl}
+        (in einer Zeile). Der Proxy holt dann das Zertifikat für den Testnamen.
+  \item \erledigt\textbf{Prüfen:} \cmd{https://neu.foerderverein-kf-jf-kreuzau.de/health}
+        liefert \cmd{"status": "ok"}. Weiter mit Phase~D (Webseite einrichten).
+  \item \erledigt\textbf{Umstellung} (Phase~E): wie beschrieben mit
+        \cmd{-f kreuzau.env -U -d foerderverein-kf-jf-kreuzau.de -W}; danach den
+        neuen Eintrag aus \pfad{proxy-caddy.txt} beim Proxy ersetzen und die DNS-Einträge
+        der Hauptdomain (und www) auf \cmd{5.9.152.26} setzen.
+\end{enumerate}
+
+\begin{dshinweis}[title={Mail auf prox01}]
+Ein Mailserver braucht eine eigene öffentliche Adresse mit passendem Reverse-DNS
+(PTR). Dafür wird bei Hetzner eine \textbf{zusätzliche IPv4} gebucht und auf prox01 per
+DNAT (Ports 25, 465, 587, 993, 4190) an \cmd{10.10.2.20} weitergeleitet; diese Ports
+werden in \pfad{/etc/pve/firewall/220.fw} freigegeben. Danach Abschnitt~\ref{sec:mail};
+der Mailserver-Name (\cmd{mail.<domain>}) zeigt auf diese Adresse. (Das Skript prüft den
+Mail-DNS derzeit gegen \cmd{-I}; eine eigene Option für die Mail-Adresse kommt mit diesem
+Schritt dazu.) Sein Zertifikat holt certbot in der VM über den Proxy (Port~80); den
+passenden Eintrag enthält \pfad{proxy-caddy.txt} schon.
+\end{dshinweis}
 
 % ==================================================================
 \section{Mailserver einrichten -- Schritt für Schritt}\label{sec:mail}
