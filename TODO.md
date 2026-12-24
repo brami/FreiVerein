@@ -22,5 +22,6 @@ Nummern werden nicht neu vergeben.
   - Auf dem Telefon bedienbar; Seiten im Menü beim Löschen schützen oder davor warnen
   - Baut auf FV-1 auf (Links mit Kurzadresse)
 - [ ] **FV-3** (Mittel) Formulare nach dem Vorbild des Daten-Collectors
-  - Online-Formulare, deren Aufbau Bearbeitende festlegen; Antworten in der Verwaltung, E-Mail an Empfänger
+  - Aufbau legen nur Administratoren als JSON fest; Antworten in der Verwaltung, E-Mail an Empfänger
+  - Zuerst ein öffentliches Kontaktformular mit optionalen Angaben, dann ein dynamisches Pflichtenheft für Kunden
   - Beschreibung und Vorschlag: [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)

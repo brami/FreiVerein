@@ -2,8 +2,13 @@
 
 Stand 24.12.2026, noch nicht umgesetzt. Todo-Punkt **FV-3**.
 
-FreiVerein soll Online-Formulare anbieten, deren Aufbau Bearbeitende selbst festlegen, zum Beispiel
-für die Anmeldung zu einem Ausflug, eine Bedarfsabfrage oder die Erfassung von Gerätedaten.
+FreiVerein soll Online-Formulare anbieten, deren Aufbau **Administratoren als JSON** festlegen.
+Zwei Anwendungen sind vorgesehen (Festlegung 24.12.2026):
+
+- **Kontaktformular:** öffentlich, wenige Felder, dazu einfache optionale Angaben
+- **Pflichtenheft:** dynamisches Formular, in dem ein Kunde seine Anforderungen Schritt für Schritt
+  zusammenstellt; Fragen erscheinen abhängig von den Antworten
+
 Teil 1 beschreibt die Funktion des Daten-Collectors, der als Vorbild dient, Teil 2 den Vorschlag für
 FreiVerein.
 
@@ -72,45 +77,117 @@ Bei `select` und `checkbox` kann jede Auswahl ein **Unterformular** öffnen, auc
 |---|---|
 | Wer darf ausfüllen? | Stufen und Kreise, Entscheidung in `seiten/rechte.py` |
 | Wer wird benachrichtigt? | E-Mail-Versand, Verteiler als Empfänger |
-| Pflege durch Bearbeitende | Verwaltung, für diese Stufen mit Zwei-Faktor-Pflicht |
+| Pflege durch Administratoren | Verwaltung mit Zwei-Faktor-Pflicht |
 | Änderungen nachvollziehen | Versionsverlauf (django-simple-history) |
 | Ablage der Antworten | `JSONField` von Django, mit SQLite und PostgreSQL |
 
 Eine neue Abhängigkeit ist dafür voraussichtlich nicht nötig.
 
+### Die beiden Anwendungen
+
+| | Kontaktformular | Pflichtenheft |
+|---|---|---|
+| Zugang | öffentlich | Kunde, angemeldet oder mit persönlichem Link |
+| Umfang | wenige Felder | viele Abschnitte, abhängige Fragen |
+| Ausfüllen | in einem Zug | mit Zwischenspeichern, auch über mehrere Tage |
+| Danach ändern | nein | bis zur Abgabe; danach nur nach Freigabe |
+| Ergebnis | E-Mail, Antwort geht an den Absender | Eintrag, E-Mail, Druckansicht/PDF |
+| Aufbewahrung | kurze Löschfrist | je Formular einstellbar |
+
+### Aufbau in JSON
+
+Felder stehen in einer **Liste** und haben einen festen Schlüssel (`id`). Beim Vorbild ist die
+Beschriftung zugleich der Schlüssel. Das passt hier nicht: PostgreSQL behält in einem `JSONField` die
+Reihenfolge von Objekt-Schlüsseln nicht bei, und eine geänderte Beschriftung würde alte Antworten
+abhängen.
+
+Feldarten: `text`, `mehrzeilig`, `email`, `telefon`, `zahl` (mit `einheit`), `datum`, `auswahl`,
+`mehrfach`, `ja_nein`. Jedes Feld kann `pflicht` und `hilfe` haben. Mit `wenn` erscheint ein Feld oder
+Abschnitt nur bei einer bestimmten Antwort; das ersetzt die Unterformulare.
+
+**Kontaktformular:**
+
+```json
+{
+  "abschnitte": [
+    { "titel": "Ihre Nachricht", "felder": [
+      { "id": "name", "art": "text", "text": "Name", "pflicht": true },
+      { "id": "email", "art": "email", "text": "E-Mail-Adresse", "pflicht": true },
+      { "id": "nachricht", "art": "mehrzeilig", "text": "Nachricht", "pflicht": true }
+    ] },
+    { "titel": "Weitere Angaben (freiwillig)", "felder": [
+      { "id": "thema", "art": "auswahl", "text": "Thema",
+        "optionen": ["Beratung", "Support", "Schulung", "Sonstiges"] },
+      { "id": "rueckruf", "art": "ja_nein", "text": "Bitte zurückrufen" },
+      { "id": "telefon", "art": "telefon", "text": "Telefonnummer", "pflicht": true,
+        "wenn": { "feld": "rueckruf", "ist": true } }
+    ] }
+  ]
+}
+```
+
+**Pflichtenheft (Ausschnitt):**
+
+```json
+{
+  "abschnitte": [
+    { "titel": "Messstelle", "felder": [
+      { "id": "ort", "art": "text", "text": "Standort", "pflicht": true },
+      { "id": "groessen", "art": "mehrfach", "text": "Was soll gemessen werden?", "pflicht": true,
+        "optionen": ["Wasserstand", "Temperatur", "Niederschlag"] }
+    ] },
+    { "titel": "Wasserstand", "wenn": { "feld": "groessen", "enthaelt": "Wasserstand" }, "felder": [
+      { "id": "messbereich", "art": "zahl", "text": "Messbereich", "einheit": "m", "pflicht": true }
+    ] },
+    { "titel": "Stromversorgung", "felder": [
+      { "id": "strom", "art": "auswahl", "text": "Versorgung", "optionen": ["Netz", "Solar"],
+        "pflicht": true },
+      { "id": "autarkie", "art": "zahl", "text": "Überbrückung ohne Sonne", "einheit": "Tage",
+        "wenn": { "feld": "strom", "ist": "Solar" } }
+    ] }
+  ]
+}
+```
+
+Beim Speichern in der Verwaltung prüft FreiVerein den Aufbau: bekannte Feldarten, eindeutige `id`,
+Bedingungen nur auf Felder, die weiter oben stehen. Eine Vorschau zeigt das Formular, bevor es
+veröffentlicht wird.
+
 ### Datenmodell
 
-- **Formular:** Name, Einleitung, Aufbau (JSON), Stufe und Kreis, offen von/bis, Empfänger der
-  Benachrichtigung, Löschfrist in Tagen
-- **Antwort:** Formular, Person (falls angemeldet), Aufbau zum Zeitpunkt des Ausfüllens, Werte (JSON),
-  angelegt, geändert
+- **Formular:** Name, Einleitung, Aufbau (JSON), Zugang (öffentlich, Stufe, Kreis, persönlicher Link),
+  mit oder ohne Zwischenspeichern, Empfänger der Benachrichtigung, Löschfrist in Tagen, aktiv
+- **Antwort:** Formular, Person (falls angemeldet), Aufbau zum Zeitpunkt des Anlegens, Werte (JSON),
+  Status (Entwurf, abgegeben), angelegt, geändert, abgegeben
 
 ### Regeln
 
-- **Bearbeiten einer Antwort:** Angemeldete ändern ihre eigenen Antworten, solange das Formular offen
-  ist. Ohne Anmeldung nur über einen befristeten Link; danach ist die Antwort nicht mehr änderbar.
-- **Sehen:** Antworten sehen nur Bearbeitende und die Person selbst.
-- **Öffentliche Formulare:** Anlegen und Ändern begrenzen, Länge der Eingaben begrenzen, ein
-  verstecktes Feld gegen automatische Eingaben.
-- **E-Mail:** Änderungen kurz sammeln, damit nicht jede einzelne eine Nachricht auslöst.
-- **Datenschutz:** Hinweis und Link zur Datenschutzerklärung im Formular, automatische Löschung nach
-  der Frist, keine IP-Adresse an der Antwort.
-- **Unterformulare:** kleines eigenes Skript unter `static/js/`, damit die Content-Security-Policy
-  bleibt, wie sie ist. Der Server prüft unabhängig davon alles noch einmal.
+- **Pflegen:** Formulare legen nur Administratoren an und ändern sie.
+- **Sehen:** Antworten sehen nur, wer bearbeiten darf, und die Person selbst.
+- **Ausgeblendete Felder** werden nicht gespeichert und sind keine Pflichtfelder. Darüber entscheidet
+  der Server, nicht der Browser.
+- **Pflichtenheft:** Pflichtfelder gelten erst bei der Abgabe, ein Entwurf darf unvollständig sein.
+  E-Mails gibt es bei der Abgabe, nicht bei jedem Zwischenspeichern. Eine abgegebene Fassung bleibt
+  erhalten, wenn das Formular zur Änderung wieder freigegeben wird.
+- **Persönlicher Link:** befristet und widerrufbar, für Kunden ohne Konto.
+- **Öffentliche Formulare:** Anzahl je Zeitraum und Länge der Eingaben begrenzen, ein verstecktes Feld
+  gegen automatische Eingaben. Text wird unverändert übernommen und bei der Ausgabe maskiert, damit
+  Zeichen wie `<` nicht verloren gehen.
+- **Datenschutz:** Link zur Datenschutzerklärung im Formular, automatische Löschung nach der Frist,
+  keine IP-Adresse an der Antwort.
+- **Abhängige Felder** blendet ein kleines eigenes Skript unter `static/js/` ein, damit die
+  Content-Security-Policy bleibt, wie sie ist.
 
 ### Stufen der Umsetzung
 
-1. Mehrere Formulare, Aufbau als JSON in der Verwaltung mit Prüfung und Vorschau; Ausfüllen nur für
-   Angemeldete; Übersicht der Antworten; E-Mail an Empfänger
-2. Unterformulare, Pflichtfelder, weitere Feldarten, CSV-Export, Löschfrist
-3. Öffentliche Formulare ohne Anmeldung mit befristetem Link und Schutz vor Missbrauch
-4. Aufbau per Maske statt JSON zusammenstellen
-
-Stufe 1 und 2 decken Vereinsaufgaben wie Anmeldungen und Abfragen ab. Öffentliche Formulare kommen
-bewusst später, weil sie den meisten Schutz brauchen.
+1. **Kontaktformular:** Grundgerüst, Aufbau als JSON mit Prüfung und Vorschau, Pflichtfelder, einfache
+   Bedingungen (`wenn`), öffentlicher Zugang mit Schutz vor Missbrauch, E-Mail, Löschfrist
+2. **Pflichtenheft:** abhängige Abschnitte, Zwischenspeichern, Abgabe, persönlicher Link,
+   Übersicht der Antworten, Druckansicht
+3. **Ergänzungen nach Bedarf:** PDF-Datei, CSV-Export, Hochladen von Plänen und Fotos
 
 ### Offene Fragen
 
-- Reicht JSON für die Bearbeitenden, oder ist die Maske (Stufe 4) von Anfang an nötig?
-- Sollen Dateien und Fotos hochgeladen werden können?
-- Soll ein Formular in eine Seite eingebettet oder nur verlinkt werden?
+- Füllen Kunden das Pflichtenheft mit Konto aus oder über einen persönlichen Link?
+- Sollen Kunden Pläne oder Fotos mitschicken können?
+- Reicht eine Druckansicht (im Browser als PDF speicherbar), oder soll die E-Mail ein PDF enthalten?
