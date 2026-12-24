@@ -157,7 +157,7 @@ veröffentlicht wird.
 
 - **Formular:** Name, Einleitung, Aufbau (JSON), Zugang (öffentlich, Stufe, Kreis, persönlicher Link),
   mit oder ohne Zwischenspeichern, Empfänger der Benachrichtigung, Löschfrist in Tagen, aktiv
-- **Antwort:** Formular, Person (falls angemeldet), Aufbau zum Zeitpunkt des Anlegens, Werte (JSON),
+- **Antwort:** Vorgangsnummer, Formular, Person (falls angemeldet), Aufbau zum Zeitpunkt des Anlegens, Werte (JSON),
   Status (Entwurf, abgegeben), angelegt, geändert, abgegeben
 
 ### Regeln
@@ -188,8 +188,30 @@ veröffentlicht wird.
    Übersicht der Antworten, Druckansicht
 3. **Ergänzungen nach Bedarf:** Hochladen von Plänen und Fotos, CSV-Export, fertige PDF-Datei
 
+### Später: Dateien hochladen
+
+Vorerst nicht vorgesehen. Bis dahin steht am Ende des Pflichtenhefts ein Hinweis, Pläne per E-Mail mit
+der Vorgangsnummer zu schicken; jedes Pflichtenheft bekommt dafür eine kurze Nummer.
+
+Grundlage sind die vorhandenen Anhänge: zufälliger Dateiname, Ablage außerhalb des Webverzeichnisses,
+Prüfung von Dateityp und Größe, Fotos werden ohne Metadaten neu geschrieben (`seiten/models.py`,
+`seiten/bilder.py`). Neu dazu kommen:
+
+- **Feldart `datei`** mit erlaubten Dateitypen und Höchstzahl je Feld
+- **Nur im Pflichtenheft**, also mit persönlichem Link; öffentliche Formulare bleiben ohne Upload
+- **Grenzen** für den Anfang: PDF, JPG und PNG, 20 MB je Datei, etwa 100 MB je Pflichtenheft
+- **Zugriff:** wer bearbeiten darf, und der Kunde über seinen Link; nach der Abgabe nicht mehr änderbar
+- **E-Mail** nur mit Hinweis und Link, ohne die Dateien
+- **Löschen** zusammen mit dem Pflichtenheft nach der Löschfrist; in den Sicherungen bleiben die Dateien
+  bis zu deren Ablauf
+
+**Schadprogramme:** Solange nur PDF und Fotos von bekannten Kunden kommen, genügen wenige Dateitypen und
+der Virenschutz auf den Rechnern der Bearbeitenden. Sollen Office-, ZIP- oder CAD-Dateien erlaubt werden,
+ist vorher eine Virenprüfung auf dem Server nötig (z. B. ClamAV): Dateien sind erst nach der Prüfung
+abrufbar. Das braucht spürbar Arbeitsspeicher und einen weiteren Dienst.
+
 ### Festlegungen (24.12.2026)
 
 - Kunden füllen das Pflichtenheft über einen persönlichen Link aus, ein Konto ist nicht nötig.
 - Für den Anfang reicht eine Druckansicht; im Browser lässt sie sich als PDF speichern.
-- Das Hochladen von Dateien ist vorerst nicht vorgesehen.
+- Das Hochladen von Dateien ist vorerst nicht vorgesehen, siehe „Später: Dateien hochladen“.
