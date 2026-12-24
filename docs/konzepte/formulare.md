@@ -87,11 +87,11 @@ Eine neue Abhängigkeit ist dafür voraussichtlich nicht nötig.
 
 | | Kontaktformular | Pflichtenheft |
 |---|---|---|
-| Zugang | öffentlich | Kunde, angemeldet oder mit persönlichem Link |
+| Zugang | öffentlich | Kunde über einen persönlichen Link, ohne Konto |
 | Umfang | wenige Felder | viele Abschnitte, abhängige Fragen |
 | Ausfüllen | in einem Zug | mit Zwischenspeichern, auch über mehrere Tage |
 | Danach ändern | nein | bis zur Abgabe; danach nur nach Freigabe |
-| Ergebnis | E-Mail, Antwort geht an den Absender | Eintrag, E-Mail, Druckansicht/PDF |
+| Ergebnis | E-Mail, Antwort geht an den Absender | Eintrag, E-Mail, Druckansicht |
 | Aufbewahrung | kurze Löschfrist | je Formular einstellbar |
 
 ### Aufbau in JSON
@@ -163,13 +163,15 @@ veröffentlicht wird.
 ### Regeln
 
 - **Pflegen:** Formulare legen nur Administratoren an und ändern sie.
-- **Sehen:** Antworten sehen nur, wer bearbeiten darf, und die Person selbst.
+- **Sehen:** Antworten sehen nur, wer bearbeiten darf, und beim Pflichtenheft der Kunde über seinen Link.
 - **Ausgeblendete Felder** werden nicht gespeichert und sind keine Pflichtfelder. Darüber entscheidet
   der Server, nicht der Browser.
 - **Pflichtenheft:** Pflichtfelder gelten erst bei der Abgabe, ein Entwurf darf unvollständig sein.
   E-Mails gibt es bei der Abgabe, nicht bei jedem Zwischenspeichern. Eine abgegebene Fassung bleibt
   erhalten, wenn das Formular zur Änderung wieder freigegeben wird.
-- **Persönlicher Link:** befristet und widerrufbar, für Kunden ohne Konto.
+- **Persönlicher Link:** Wer bearbeiten darf, legt ihn für einen Kunden an. Er gehört zu genau einem
+  Pflichtenheft, ist nicht erratbar, befristet und widerrufbar. Nach der Abgabe zeigt er die Antworten
+  nur noch an, bis das Pflichtenheft wieder freigegeben wird.
 - **Öffentliche Formulare:** Anzahl je Zeitraum und Länge der Eingaben begrenzen, ein verstecktes Feld
   gegen automatische Eingaben. Text wird unverändert übernommen und bei der Ausgabe maskiert, damit
   Zeichen wie `<` nicht verloren gehen.
@@ -184,10 +186,10 @@ veröffentlicht wird.
    Bedingungen (`wenn`), öffentlicher Zugang mit Schutz vor Missbrauch, E-Mail, Löschfrist
 2. **Pflichtenheft:** abhängige Abschnitte, Zwischenspeichern, Abgabe, persönlicher Link,
    Übersicht der Antworten, Druckansicht
-3. **Ergänzungen nach Bedarf:** PDF-Datei, CSV-Export, Hochladen von Plänen und Fotos
+3. **Ergänzungen nach Bedarf:** Hochladen von Plänen und Fotos, CSV-Export, fertige PDF-Datei
 
-### Offene Fragen
+### Festlegungen (24.12.2026)
 
-- Füllen Kunden das Pflichtenheft mit Konto aus oder über einen persönlichen Link?
-- Sollen Kunden Pläne oder Fotos mitschicken können?
-- Reicht eine Druckansicht (im Browser als PDF speicherbar), oder soll die E-Mail ein PDF enthalten?
+- Kunden füllen das Pflichtenheft über einen persönlichen Link aus, ein Konto ist nicht nötig.
+- Für den Anfang reicht eine Druckansicht; im Browser lässt sie sich als PDF speichern.
+- Das Hochladen von Dateien ist vorerst nicht vorgesehen.
