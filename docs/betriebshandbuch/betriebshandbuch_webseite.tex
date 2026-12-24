@@ -449,7 +449,7 @@ Werte: VM~220 „freiverein“, \cmd{10.10.2.20} im DMZ-Netz, öffentliche IPv4
 \end{befehl}
   \item \erledigt\textbf{Eintrag beim Proxy} ablegen und Caddy neu laden:
 \begin{befehl}
-ssh root@10.10.2.20 cat /etc/fv-web/proxy-caddy.txt \
+ssh fkjs@10.10.2.20 cat /etc/fv-web/proxy-caddy.txt \
   | ssh root@10.10.2.10 'cat > /etc/caddy/sites/freiverein.caddy
                          && systemctl reload caddy'
 \end{befehl}
