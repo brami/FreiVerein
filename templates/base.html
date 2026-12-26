@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titel %}{{ fv_webseite.name }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/fv.css' %}">
+  <script src="{% static 'js/menue.js' %}" defer></script>
   {% block robots %}{% endblock %}
 </head>
 <body>
@@ -27,6 +28,32 @@
         {% endif %}
       </nav>
     </div>
+    {% with kopf=fv_menue.kopf %}{% if kopf %}
+    <nav class="menue" id="menue" aria-label="Hauptmenü">
+      <div class="rahmen">
+        <button type="button" class="menue-schalter" aria-expanded="false" aria-controls="menue-liste" hidden>Menü</button>
+        <ul id="menue-liste">
+          {% for p in kopf %}
+            <li{% if p.aktuell %} class="aktuell"{% endif %}>
+              {% if p.unterpunkte %}
+                <details>
+                  <summary>{{ p.beschriftung }}</summary>
+                  <ul>
+                    {% if p.ziel %}<li><a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a></li>{% endif %}
+                    {% for u in p.unterpunkte %}
+                      <li><a href="{{ u.ziel }}"{% if u.aktuell %} aria-current="page"{% endif %}{% if u.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ u.beschriftung }}</a></li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% else %}
+                <a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </nav>
+    {% endif %}{% endwith %}
   </header>
 
   <main id="inhalt" class="rahmen">
@@ -39,6 +66,7 @@
       &copy; {{ fv_webseite.fuss }}
       {% if fv_webseite.impressum %} · <a href="{{ fv_webseite.impressum.get_absolute_url }}">Impressum</a>{% endif %}
       {% if fv_webseite.datenschutz %} · <a href="{{ fv_webseite.datenschutz.get_absolute_url }}">Datenschutz</a>{% endif %}
+      {% for p in fv_menue.fuss %} · <a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a>{% endfor %}
       · <a href="{% url 'ueber' %}">Über diese Webseite</a>
       {% if fv_quellcode %} · <a href="{{ fv_quellcode }}" rel="license">Quellcode (AGPL)</a>{% endif %}
     </div>

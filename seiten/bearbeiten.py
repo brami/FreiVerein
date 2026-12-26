@@ -74,6 +74,7 @@ def seite_bearbeiten(request, pk=None):
     return render(request, "seiten/bearbeiten.html", {
         "seite": seite, "form": form, "anhang_formset": anhang_formset, "neue": neue,
         "basis_url": settings.FV_BASIS_URL,
+        "im_menue": list(seite.menuepunkte.select_related("obermenue")) if seite.pk else [],
     })
 
 
@@ -81,12 +82,17 @@ def seite_bearbeiten(request, pk=None):
 @require_http_methods(["GET", "POST"])
 def seite_loeschen(request, pk):
     seite = get_object_or_404(Seite, pk=pk)
+    im_menue = list(seite.menuepunkte.select_related("obermenue"))
     if request.method == "POST":
+        if im_menue:
+            # Seiten im Menü sind geschützt (on_delete=PROTECT) – erst den Menüpunkt entfernen
+            messages.error(request, f"Die Seite „{seite.titel}“ steht im Menü und kann nicht gelöscht werden.")
+            return redirect("seite_loeschen", pk=seite.pk)
         titel = seite.titel
         seite.delete()
         messages.success(request, f"Die Seite „{titel}“ wurde gelöscht.")
         return redirect("startseite")
-    return render(request, "seiten/loeschen.html", {"seite": seite})
+    return render(request, "seiten/loeschen.html", {"seite": seite, "im_menue": im_menue})
 
 
 @nur_vorstand

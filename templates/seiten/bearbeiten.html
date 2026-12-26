@@ -6,6 +6,11 @@
 
 {% block inhalt %}
   <h1>{% if seite.pk %}Seite bearbeiten{% else %}Neue Seite{% endif %}</h1>
+  {% if im_menue %}
+    <p class="hilfe">Diese Seite steht im Menü:
+      {% for m in im_menue %}<a href="{% url 'admin:seiten_menuepunkt_change' m.pk %}">{{ m.get_ort_display }} – {{ m }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+      Ändert sich die Sichtbarkeit der Seite, ändert sich auch, wer den Menüpunkt sieht.</p>
+  {% endif %}
 
   <form method="post" enctype="multipart/form-data" class="formular bearbeiten">
     {% csrf_token %}

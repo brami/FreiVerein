@@ -233,9 +233,16 @@ def konto(request):
 
 
 def kontext(request):
-    """Kontextprozessor: Einstellungen der Webseite; darf die angemeldete Person bearbeiten?"""
+    """Kontextprozessor: Einstellungen der Webseite, Menü; darf die angemeldete Person bearbeiten?"""
+    from django.utils.functional import SimpleLazyObject
+
+    from .menue import menue
+
+    user = getattr(request, "user", None)
     return {
-        "fv_darf_bearbeiten": rechte.darf_bearbeiten(getattr(request, "user", None)),
+        "fv_darf_bearbeiten": rechte.darf_bearbeiten(user),
         "fv_webseite": webseite(),
         "fv_quellcode": settings.FV_QUELLCODE_URL,
+        # erst abgefragt, wenn eine Vorlage das Menü verwendet (nicht in der Verwaltung)
+        "fv_menue": SimpleLazyObject(lambda: menue(user, request.path)),
     }

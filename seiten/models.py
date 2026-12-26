@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import nh3
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
@@ -767,6 +768,102 @@ class Weiterleitung(models.Model):
         s = Seite.objects.filter(kurzadresse=self.pfad).first()
         if s:
             raise ValidationError({"pfad": f"„/{self.pfad}“ ist die Kurzadresse der Seite „{s.titel}“."})
+
+
+class Menuepunkt(models.Model):
+    """Eintrag im Menü der Kopfzeile (mit einer Unterebene) oder der Fußzeile.
+
+    Ziel ist eine Seite (Link über ihre Kurzadresse) oder eine Adresse; ein Punkt
+    der Kopfzeile ohne Ziel ist ein reines Obermenü, das nur aufklappt. Sichtbar ist
+    ein Punkt nur für Personen, die die Seite lesen dürfen bzw. die Stufe haben.
+    Seiten im Menü lassen sich nicht löschen (erst den Menüpunkt entfernen).
+    """
+
+    KOPF, FUSS = "kopf", "fuss"
+    ORTE = [(KOPF, "Kopfzeile"), (FUSS, "Fußzeile")]
+
+    ort = models.CharField("Menü", max_length=4, choices=ORTE, default=KOPF)
+    beschriftung = models.CharField("Beschriftung", max_length=40)
+    seite = models.ForeignKey(
+        Seite, verbose_name="Seite", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="menuepunkte",
+        help_text="Ziel ist eine Seite der Webseite – sichtbar nur für Personen, die die Seite lesen dürfen.",
+    )
+    adresse = models.CharField(
+        "Adresse", max_length=300, blank=True,
+        help_text="Oder ein anderes Ziel: „/“ (Startseite), „/newsletter/“ oder „https://…“.",
+    )
+    obermenue = models.ForeignKey(
+        "self", verbose_name="Obermenü", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="unterpunkte", limit_choices_to={"obermenue__isnull": True, "ort": KOPF},
+        help_text="Nur Kopfzeile: leer für die oberste Ebene, sonst Unterpunkt dieses Eintrags.",
+    )
+    reihenfolge = models.PositiveSmallIntegerField(
+        "Reihenfolge", default=10, help_text="Kleinere Zahlen stehen weiter vorn.")
+    stufe = models.ForeignKey(
+        Stufe, verbose_name="Sichtbar ab", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="+", help_text="Nur für Adressen: erst ab dieser Stufe sichtbar (leer: für alle). "
+                                     "Bei Seiten ergibt sich das aus der Seite.",
+    )
+    neues_fenster = models.BooleanField("In neuem Fenster öffnen", default=False)
+    aktiv = models.BooleanField("Aktiv", default=True, help_text="Ausblenden, ohne zu löschen.")
+
+    history = HistoricalRecords(verbose_name="Fassung")
+
+    class Meta:
+        verbose_name = "Menüpunkt"
+        verbose_name_plural = "Menü"
+        ordering = ["ort", "reihenfolge", "pk"]
+
+    def __str__(self):
+        if self.obermenue_id:
+            return f"{self.obermenue.beschriftung} › {self.beschriftung}"
+        return self.beschriftung
+
+    @property
+    def ziel(self):
+        """Link oder None (reines Obermenü)."""
+        if self.seite_id:
+            return self.seite.get_absolute_url()
+        return self.adresse or None
+
+    @property
+    def extern(self):
+        return self.adresse.startswith(("http://", "https://"))
+
+    def clean(self):
+        super().clean()
+        fehler = {}
+        self.adresse = (self.adresse or "").strip()
+        if self.seite_id and self.adresse:
+            fehler["adresse"] = "Bitte entweder eine Seite oder eine Adresse angeben, nicht beides."
+        elif self.adresse and not (
+            (self.adresse.startswith("/") and not self.adresse.startswith("//"))
+            or re.match(r"^https?://[^\s/]+\.[^\s]+$", self.adresse)
+        ):
+            fehler["adresse"] = "Erlaubt sind Adressen dieser Webseite („/…“) und Webadressen („https://…“)."
+        if self.stufe_id and self.seite_id:
+            fehler["stufe"] = "Bei einer Seite ergibt sich die Sichtbarkeit aus der Seite – bitte leer lassen."
+        ohne_ziel = not self.seite_id and not self.adresse
+        if self.ort == self.FUSS:
+            if self.obermenue_id:
+                fehler["obermenue"] = "Die Fußzeile hat keine Unterpunkte."
+            if ohne_ziel:
+                fehler["seite"] = "In der Fußzeile braucht jeder Punkt eine Seite oder eine Adresse."
+        if self.obermenue_id:
+            if self.pk and self.obermenue_id == self.pk:
+                fehler["obermenue"] = "Ein Menüpunkt kann nicht sein eigenes Obermenü sein."
+            elif self.obermenue.obermenue_id:
+                fehler["obermenue"] = "Es gibt nur eine Unterebene – bitte einen Eintrag der obersten Ebene wählen."
+            elif self.obermenue.ort != self.KOPF:
+                fehler["obermenue"] = "Unterpunkte gibt es nur in der Kopfzeile."
+            elif ohne_ziel:
+                fehler["seite"] = "Ein Unterpunkt braucht eine Seite oder eine Adresse."
+        if self.pk and (self.obermenue_id or self.ort == self.FUSS) \
+                and Menuepunkt.objects.filter(obermenue_id=self.pk).exists():
+            fehler["obermenue"] = "Dieser Eintrag hat selbst Unterpunkte und muss in der obersten Ebene der Kopfzeile bleiben."
+        if fehler:
+            raise ValidationError(fehler)
 
 
 @models.signals.pre_delete.connect
