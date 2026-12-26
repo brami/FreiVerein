@@ -401,95 +401,124 @@ prüft, ob er schon erledigt ist.
 Protokolle der Einrichtung: lokal \pfad{logs/setup-<server>-<zeit>.log} neben dem
 Skript, auf dem Server \pfad{/var/log/fv-web-setup/}.
 
-\subsection{Hinter einem Reverse Proxy (z.\,B.\ auf prox01)}\label{sec:proxy}
+\subsection{Hinter einem Reverse Proxy}\label{sec:proxy}
 
-Läuft der Server nicht als eigener vServer, sondern als VM hinter einem zentralen
-\textbf{Reverse Proxy} -- so auf dem Proxmox-Server \cmd{prox01.deb-support.de} der
-Betreuung --, gibt es nur \emph{eine} öffentliche IPv4 für alle Dienste. Die Ports~80 und~443
-gehen an den Proxy (Container~210, \cmd{10.10.2.10}, Caddy); er holt die Zertifikate und
-reicht die Anfragen an die VM weiter. Dafür hat das Skript zwei Optionen:
+Läuft FreiVerein nicht als eigener vServer, sondern als VM hinter einem
+\textbf{Reverse Proxy} -- etwa auf einem Proxmox-Server mit nur einer öffentlichen IPv4 --,
+nimmt der Proxy die Ports~80 und~443 an, holt die Zertifikate und reicht die Anfragen per
+HTTP an die VM weiter. Welcher Hypervisor und welcher Proxy das sind, spielt keine Rolle.
+
+\subsubsection*{Was die VM braucht}
+
+\begin{itemize}
+  \item Debian~13, root-Anmeldung per SSH-Schlüssel (nur für die Einrichtung; danach sperrt
+        das Skript root), ausgehender Internetzugang, feste interne Adresse.
+  \item Größe wie ein vServer (Phase~A): 2~Kerne, 4~GB Arbeitsspeicher, ab 40~GB Platte.
+  \item Vom Proxy erreichbar auf Port~80; von außen sonst nichts nötig. Die Firewall in der VM
+        richtet das Skript selbst ein.
+\end{itemize}
+
+\subsubsection*{Optionen des Einrichtungsskripts}
 
 \begin{tabular}{@{}lp{0.72\textwidth}@{}}
-  \cmd{-x <proxy-ip>} & Proxy-Modus: Caddy in der VM spricht nur HTTP, übernimmt vom Proxy
-                        die echte Absender-Adresse und „https“; die Firewall lässt
-                        Port~80 nur vom Proxy zu; kein eigenes Webzertifikat. \\
-  \cmd{-I <ip>}       & Öffentliche IPv4, gegen die das Skript die DNS-Einträge prüft
-                        (Web und Mail). Im Proxy-Modus wird AAAA nicht geprüft.
+  \cmd{-x <proxy-ip>} & Proxy-Modus: Caddy in der VM spricht nur HTTP und übernimmt
+                        \emph{nur von dieser Adresse} die Kopfzeilen \cmd{X-Forwarded-*}
+                        (echte Absender-Adresse, „https“); die Firewall lässt Port~80 nur vom
+                        Proxy zu; kein eigenes Webzertifikat. \\
+  \cmd{-I <ip>}       & Öffentliche IPv4, gegen die das Skript die DNS-Einträge prüft (die
+                        Adresse, auf die die Domain zeigt). Im Proxy-Modus wird AAAA nicht
+                        geprüft.
 \end{tabular}
 
 \medskip
-Beide werden in der Einstellungsdatei gespeichert. Am Ende zeigt das Skript den
-\textbf{Eintrag für den Proxy} an; er liegt auch auf dem Server in
-\pfad{/etc/fv-web/proxy-caddy.txt} und wird bei jedem Update neu geschrieben
-(z.\,B.\ wenn Domains dazukommen).
+Beide werden in der Einstellungsdatei gespeichert. In den Beispielen: VM \cmd{192.0.2.20}
+(intern), Proxy \cmd{192.0.2.10} (intern), öffentliche Adresse \cmd{198.51.100.7}.
 
-\subsubsection*{Ablauf auf prox01}
-
-Werte: VM~220 „freiverein“, \cmd{10.10.2.20} im DMZ-Netz, öffentliche IPv4
-\cmd{5.9.152.26}. Voraussetzung: VPN zu prox01 verbunden.
-
-\begin{enumerate}
-  \item \erledigt\textbf{VM anlegen} (Repository \cmd{claude-deb},
-        \pfad{proxmox/scripts}):
 \begin{befehl}
-./prox01-vm-freiverein.sh
+./setup-server-fv-web.sh -f verein.env -H 192.0.2.20 -d neu.verein.example \
+    -x 192.0.2.10 -I 198.51.100.7 -n fv-web -a <vorstandskonto> -m <e-mail>
 \end{befehl}
-        Legt die VM aus der Debian-13-Vorlage an (2~Kerne, 4~GB, 40~GB), setzt die
-        Proxmox-Firewall (Port~80 nur vom Proxy, VPN alles), gibt root die eigenen
-        SSH-Schlüssel und prüft den Internetzugang.
-  \item \erledigt\textbf{DNS} beim Domainanbieter: \cmd{neu.foerderverein-kf-jf-kreuzau.de}
-        \cmd{A 5.9.152.26}. \textbf{Kein} AAAA-Eintrag, solange die Gäste auf prox01 kein
-        IPv6 haben.
-  \item \erledigt\textbf{Einrichtungsskript} im Proxy-Modus:
-\begin{befehl}
-./setup-server-fv-web.sh -f kreuzau.env -H 10.10.2.20 \
-    -d neu.foerderverein-kf-jf-kreuzau.de \
-    -x 10.10.2.10 -I 5.9.152.26 -n fv-web \
-    -a <vorstandskonto> -m <e-mail>
-\end{befehl}
-  \item \erledigt\textbf{Eintrag beim Proxy} ablegen und Caddy neu laden:
-\begin{befehl}
-ssh fkjs@10.10.2.20 cat /etc/fv-web/proxy-caddy.txt \
-  | ssh root@10.10.2.10 'cat > /etc/caddy/sites/freiverein.caddy
-                         && systemctl reload caddy'
-\end{befehl}
-        (in einer Zeile). Der Proxy holt dann das Zertifikat für den Testnamen.
-  \item \erledigt\textbf{Prüfen:} \cmd{https://neu.foerderverein-kf-jf-kreuzau.de/health}
-        liefert \cmd{"status": "ok"}. Weiter mit Phase~D (Webseite einrichten).
-  \item \erledigt\textbf{Umstellung} (Phase~E): wie beschrieben mit
-        \cmd{-f kreuzau.env -U -d foerderverein-kf-jf-kreuzau.de -W}; danach den
-        neuen Eintrag aus \pfad{proxy-caddy.txt} beim Proxy ersetzen und die DNS-Einträge
-        der Hauptdomain (und www) auf \cmd{5.9.152.26} setzen.
-\end{enumerate}
 
-\subsubsection*{Weitere Installationen}
+\subsubsection*{Was der Proxy leisten muss}
 
-FreiVerein lässt sich mehrfach betreiben, z.\,B.\ für einen anderen Verein -- jeweils auf
-einem \textbf{eigenen Server bzw.\ einer eigenen VM} mit eigener Einstellungsdatei.
-Zwei Installationen auf demselben Server gehen nicht (feste Pfade und Dienstnamen).
 \begin{itemize}
-  \item \textbf{Eigener vServer:} wie in Abschnitt~\ref{sec:neu}, ohne \cmd{-x} und
-        \cmd{-I}; Caddy holt die Zertifikate selbst.
-  \item \textbf{Weitere VM auf prox01}, gleicher Proxy:
-\begin{befehl}
-./prox01-vm-freiverein.sh --id 221 --name andererverein --domain neu.example.de
-\end{befehl}
-        VMID und Adresse folgen dem Schema (221 $\rightarrow$ \cmd{10.10.2.21}). Das
-        Skript zeigt danach den passenden Aufruf mit \pfad{andererverein.env}; der Eintrag
-        beim Proxy heißt \pfad{/etc/caddy/sites/andererverein.caddy}. Mail braucht wieder
-        eine eigene öffentliche IPv4.
+  \item für alle Namen der Webseite (Domain, ggf.\ \cmd{www.}, weitere Domains,
+        \cmd{mta-sts.}) HTTPS annehmen und an \cmd{http://<vm>:80} weiterleiten,
+  \item die Kopfzeile \cmd{Host} unverändert lassen und \cmd{X-Forwarded-Proto: https} sowie
+        \cmd{X-Forwarded-For} setzen,
+  \item mit Mailserver: \cmd{mail.<domain>} auf Port~80 \emph{nur per HTTP} an die VM
+        weiterleiten -- das Zertifikat dafür holt certbot in der VM.
 \end{itemize}
 
-\begin{dshinweis}[title={Mail auf prox01}]
-Ein Mailserver braucht eine eigene öffentliche Adresse mit passendem Reverse-DNS
-(PTR). Dafür wird bei Hetzner eine \textbf{zusätzliche IPv4} gebucht und auf prox01 per
-DNAT (Ports 25, 465, 587, 993, 4190) an \cmd{10.10.2.20} weitergeleitet; diese Ports
-werden in \pfad{/etc/pve/firewall/220.fw} freigegeben. Danach Abschnitt~\ref{sec:mail};
-der Mailserver-Name (\cmd{mail.<domain>}) zeigt auf diese Adresse. (Das Skript prüft den
-Mail-DNS derzeit gegen \cmd{-I}; eine eigene Option für die Mail-Adresse kommt mit diesem
-Schritt dazu.) Sein Zertifikat holt certbot in der VM über den Proxy (Port~80); den
-passenden Eintrag enthält \pfad{proxy-caddy.txt} schon.
+\textbf{Caddy:} Den fertigen Eintrag erzeugt das Skript in der VM als
+\pfad{/etc/fv-web/proxy-caddy.txt} (neu bei jedem Update, z.\,B.\ wenn Domains dazukommen)
+und zeigt ihn am Ende an. Er wird beim Proxy z.\,B.\ als eigene Datei eingebunden:
+\begin{befehl}
+neu.verein.example, mta-sts.neu.verein.example {
+	reverse_proxy 192.0.2.20:80
+}
+http://mail.neu.verein.example {
+	reverse_proxy 192.0.2.20:80
+}
+\end{befehl}
+Holen lässt er sich als \cmd{fkjs}:
+\cmd{ssh fkjs@192.0.2.20 cat /etc/fv-web/proxy-caddy.txt}.
+
+\textbf{nginx} (Zertifikate z.\,B.\ mit certbot auf dem Proxy):
+\begin{befehl}
+server {
+    listen 443 ssl;  listen [::]:443 ssl;
+    server_name neu.verein.example mta-sts.neu.verein.example;
+    ssl_certificate     /etc/letsencrypt/live/neu.verein.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/neu.verein.example/privkey.pem;
+    client_max_body_size 150m;              # wie Caddy in der VM (Anhänge)
+    location / {
+        proxy_pass http://192.0.2.20:80;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+server {                                   # nur mit Mailserver
+    listen 80;  server_name mail.neu.verein.example;
+    location / { proxy_pass http://192.0.2.20:80; proxy_set_header Host $host; }
+}
+\end{befehl}
+
+\subsubsection*{Ablauf}
+
+\begin{enumerate}
+  \item \erledigt VM anlegen (wie oben), \cmd{ssh root@<vm>} muss ohne Passwort gelingen.
+  \item \erledigt\textbf{DNS:} A-Eintrag der Domain auf die öffentliche Adresse des Proxys.
+        AAAA nur, wenn der Proxy selbst eine IPv6 hat -- dann auf \emph{diese}.
+  \item \erledigt Einrichtungsskript mit \cmd{-x} und \cmd{-I} (siehe oben). Der Prüflauf
+        \cmd{-c} geht ebenso.
+  \item \erledigt Eintrag beim Proxy anlegen, Proxy neu laden; er holt das Zertifikat.
+  \item \erledigt Prüfen: \cmd{https://<domain>/health} liefert \cmd{"status": "ok"}. Weiter mit
+        Phase~D.
+  \item \erledigt\textbf{Umstellung} (Phase~E) wie beschrieben; danach den Eintrag beim Proxy
+        an die neuen Namen anpassen (\pfad{proxy-caddy.txt} ist dann schon neu).
+\end{enumerate}
+
+\begin{dshinweis}[title={Mail hinter einem Proxy}]
+Ein Mailserver braucht eine eigene öffentliche Adresse mit passendem Reverse-DNS (PTR);
+über den Web-Proxy geht das nicht. Üblich ist eine \textbf{zusätzliche öffentliche IPv4},
+die auf dem Host per Portweiterleitung (DNAT: 25, 465, 587, 993, 4190) an die VM geht; diese
+Ports in der Firewall des Hypervisors freigeben. Danach Abschnitt~\ref{sec:mail};
+\cmd{mail.<domain>} zeigt auf die zusätzliche Adresse. (Das Skript prüft den Mail-DNS
+derzeit gegen \cmd{-I}; eine eigene Option für die Mail-Adresse kommt mit diesem Schritt
+dazu.) Ohne eigenen Mailserver kann die Webseite über einen fremden Mailserver verschicken
+(Abschnitt~\ref{sec:einstellungen}).
 \end{dshinweis}
+
+\subsection{Weitere Installationen}\label{sec:weitere}
+
+FreiVerein lässt sich mehrfach betreiben, z.\,B.\ für einen anderen Verein -- jeweils auf
+einem \textbf{eigenen Server bzw.\ einer eigenen VM} mit eigener Einstellungsdatei
+(\pfad{andererverein.env}). Zwei Installationen auf demselben Server gehen nicht (feste
+Pfade und Dienstnamen). Mehrere VMs hinter demselben Proxy sind kein Problem: Der Proxy
+verteilt nach dem Domainnamen. Ein eigener Mailserver braucht je Installation eine eigene
+öffentliche IPv4.
 
 % ==================================================================
 \section{Mailserver einrichten -- Schritt für Schritt}\label{sec:mail}
