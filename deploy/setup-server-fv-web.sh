@@ -104,6 +104,7 @@ WITH_MAIL=0
 ZUSATZ_DOMAINS=""                           # weitere Domains (Leerzeichen-getrennt, ASCII/Punycode)
 WEB_PROXY=""                                # -x: Reverse Proxy davor (IPv4), leer = Server selbst am Netz
 PUBLIC_IP=""                                # -I: öffentliche IPv4, wenn der Server hinter NAT steht
+MAIL_IP=""                                  # -J: eigene öffentliche IPv4 des Mailservers (hinter NAT)
 MAIL_HOST="${MAIL_HOST:-}"                  # leer: mail.<domain>
 POSTMASTER=""
 
@@ -114,7 +115,7 @@ Aufruf: $0 -H <server> -d <domain> [Optionen]
 Einstellungsdatei (empfohlen):
   -f <datei>      Einstellungen dieses Servers lesen und – mit den Änderungen aus den
                   übrigen Optionen – zurückschreiben (wird beim ersten Mal angelegt).
-                  Dauerhaft gespeichert: -H -d -A -x -I -W -M -X -P -e -B -R -u -n -t -p -S. Nicht gespeichert: -c -U -N -L -r -a -m -y.
+                  Dauerhaft gespeichert: -H -d -A -x -I -J -W -M -X -P -e -B -R -u -n -t -p -S. Nicht gespeichert: -c -U -N -L -r -a -m -y.
 
 Pflicht (ohne -f bzw. beim ersten Aufruf mit -f):
   -H <server>     IP-Adresse oder Name des vServers
@@ -151,14 +152,19 @@ Mailserver:
   -X <name>       anderer Rechnername für den Mailserver (Standard: mail.<domain>)
   -P <e-mail>     Betreuung: Ziel für postmaster@, abuse@, root@ …
                   (Standard: erste Adresse aus FV_ADMINS)
+  -J <ipv4>       eigene öffentliche IPv4 des Mailservers, wenn er hinter NAT steht und
+                  nicht die Adresse der Webseite (-I) nutzt (z. B. zusätzliche IPv4 mit
+                  Portweiterleitung). Gilt für mail.<domain>, PTR und SPF; der Host muss
+                  ausgehende Mails über diese Adresse schicken (SNAT).
 
 Hinter einem Reverse Proxy (z. B. Proxmox-Host mit NAT, Container mit Caddy):
   -x <ip>         IPv4 des Reverse Proxys. Caddy auf diesem Server spricht dann nur
                   HTTP (Port 80, nur vom Proxy erreichbar); Zertifikate und HTTPS macht
                   der Proxy. Das Skript gibt den passenden Eintrag für ihn aus.
                   Abschalten: in der Einstellungsdatei WEB_PROXY leeren.
-  -I <ipv4>       öffentliche IPv4, auf die das DNS zeigen soll (bei NAT); für die
-                  DNS-Prüfung und den Mailserver. Standard: -H bzw. die eigene Adresse.
+  -I <ipv4>       öffentliche IPv4, auf die das DNS der Webseite zeigen soll (bei NAT);
+                  für die DNS-Prüfung, ohne -J auch für den Mailserver.
+                  Standard: -H bzw. die eigene Adresse.
 
 Optional:
   -W              www.<domain> zusätzlich einrichten (leitet auf <domain> um)
@@ -179,7 +185,7 @@ HILFE
 }
 
 # Einstellungen, die in der Datei (-f) gespeichert werden
-DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS WEB_PROXY PUBLIC_IP WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
+DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS WEB_PROXY PUBLIC_IP MAIL_IP WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
            REPO_URL ADMIN_USER NEW_HOSTNAME TIMEZONE SSH_PORT SKIP_HARDEN)
 EINSTELLUNGEN=""
 declare -A AUS_DATEI=()     # so beim Start in der Datei
@@ -228,7 +234,7 @@ einstellungen_schreiben() {
   fi
 }
 
-OPTSTRING=":f:H:d:A:x:I:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
+OPTSTRING=":f:H:d:A:x:I:J:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
 while getopts "$OPTSTRING" opt; do
   case "$opt" in
     f) EINSTELLUNGEN="$OPTARG" ;;
@@ -247,6 +253,7 @@ while getopts "$OPTSTRING" opt; do
     A) ZUSATZ_NEU+=("$OPTARG") ;;
     x) WEB_PROXY="$OPTARG" ;;
     I) PUBLIC_IP="$OPTARG" ;;
+    J) MAIL_IP="$OPTARG" ;;
     d) DOMAIN="$OPTARG" ;;
     r) GIT_REF="$OPTARG" ;;
     R) REPO_URL="$OPTARG" ;;
@@ -318,7 +325,7 @@ MAIL_HOST="${MAIL_HOST:-mail.$DOMAIN}"
 for v in "$ACME_EMAIL" "$BACKUP_REPO" "$TIMEZONE" "$NEW_HOSTNAME" "$REPO_URL"; do
   [[ "$v" != *[\"\$\`\\[:space:]]* ]] || { echo "Unzulässige Zeichen in einer Option: $v" >&2; exit 2; }
 done
-for v in WEB_PROXY PUBLIC_IP; do
+for v in WEB_PROXY PUBLIC_IP MAIL_IP; do
   [[ -z "${!v}" || "${!v}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || { echo "$v muss eine IPv4-Adresse sein (ist: ${!v})." >&2; exit 2; }
 done
 for v in WITH_WWW WITH_MAIL SKIP_HARDEN; do
@@ -551,9 +558,9 @@ fi
 REMOTE_TAR=""
 run_remote() {  # $1 = Phase, Skript kommt über stdin
   local envs
-  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q WEB_PROXY=%q PUBLIC_IP=%q' \
+  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q WEB_PROXY=%q PUBLIC_IP=%q MAIL_IP=%q' \
     "$1" "$ADMIN_USER" "$TIMEZONE" "$NEW_HOSTNAME" "$DOMAIN" "$WITH_WWW" "$ACME_EMAIL" "$BACKUP_REPO" "$STAMP" "$SSH_PORT" \
-    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS" "$WEB_PROXY" "$PUBLIC_IP")
+    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS" "$WEB_PROXY" "$PUBLIC_IP" "$MAIL_IP")
   # shellcheck disable=SC2029  # Variablen sollen lokal expandiert werden
   ssh "${SSH_OPTS[@]}" "$TARGET" "$SUDO env $envs bash -s"
 }
@@ -1685,7 +1692,7 @@ dns_a() { dig +short +time=3 +tries=2 @1.1.1.1 "$2" "$1" 2>/dev/null | grep -v '
 phase_mail() {
   app_installed || { log "FEHLER: Der Mailserver braucht die installierte Anwendung (Datenbanksichten). Zuerst ohne -N ausführen."; exit 1; }
   MAIL_DOMAIN="$DOMAIN"
-  local ip4 ip6 ptr4 ptr6 nur_ipv4=0 pw tmp policy alt
+  local ip4 ip6 ptr4 ptr6 webip aus nur_ipv4=0 pw tmp policy alt
 
   step "Mailserver: Einstellungen ($MENV)"
   install -d -m 755 /etc/fv-mail
@@ -1719,6 +1726,13 @@ phase_mail() {
   step "Mailserver: Netz, Reverse-DNS"
   ip4="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
   [[ -n "$PUBLIC_IP" ]] && ip4="$PUBLIC_IP"   # hinter NAT: die öffentliche Adresse
+  webip="$ip4"                                # Webseite (mta-sts., weitere Domains)
+  [[ -n "$MAIL_IP" ]] && ip4="$MAIL_IP"       # eigene Adresse für Mail (z. B. zusätzliche IPv4)
+  set_kv "$MENV" WEB_IPV4 "$webip"
+  if [[ "$ip4" != "$webip" ]]; then
+    log "Mail über $ip4, Webseite über $webip: mail.<domain> zeigt auf $ip4, mta-sts. auf $webip."
+    [[ -n "$WEB_PROXY" ]] && log "         certbot holt das Zertifikat über Port 80 von $ip4: diesen Port an den Proxy ($WEB_PROXY) oder diesen Server weiterleiten."
+  fi
   ip6="$(ip -6 route get 2606:4700:4700::1111 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
   [[ "$ip6" == f[cd]* || "$ip6" == fe80* ]] && ip6=""
   set_kv "$MENV" MAIL_IPV4 "$ip4"
@@ -1741,6 +1755,18 @@ phase_mail() {
     log "Ausgehende Verbindungen auf Port 25: möglich."
   else
     log "WARNUNG: Ausgehender Port 25 scheint gesperrt (Anbieter fragen) – Mails nach außen bleiben sonst in der Warteschlange."
+  fi
+  if [[ -n "$PUBLIC_IP$MAIL_IP" ]]; then
+    # hinter NAT: verlassen Mails den Host über die Adresse mit passendem PTR und SPF?
+    aus="$(dig +short -4 +time=3 +tries=2 myip.opendns.com A @resolver1.opendns.com 2>/dev/null | grep -E '^[0-9.]+$' | head -n1 || true)"
+    if [[ -z "$aus" ]]; then
+      log "HINWEIS: Ausgehende Adresse nicht feststellbar – bitte prüfen, dass Mails den Host über $ip4 verlassen."
+    elif [[ "$aus" == "$ip4" ]]; then
+      log "Ausgehende Adresse: $aus – in Ordnung."
+    else
+      log "WARNUNG: Ausgehende Verbindungen verlassen den Host über $aus, nicht über $ip4."
+      log "         Auf dem Host SNAT für diesen Server auf $ip4 einrichten – sonst passen PTR und SPF nicht (Spam)."
+    fi
   fi
 
   step "Mailserver: Benutzer, Verzeichnisse, Datenbank"
@@ -1828,7 +1854,7 @@ EOF
 </clientConfig>
 XML
   # mta-sts.<domain> nur, wenn der Name schon auf diesen Server zeigt (sonst scheitert das Zertifikat)
-  if [[ -n "$ip4" ]] && dns_a A "mta-sts.$MAIL_DOMAIN" | grep -qx "$ip4"; then
+  if [[ -n "$webip" ]] && dns_a A "mta-sts.$MAIL_DOMAIN" | grep -qx "$webip"; then
     set_kv "$DENV" MAIL_WEB "mta-sts.$MAIL_DOMAIN"
   else
     set_kv "$DENV" MAIL_WEB ""
@@ -2802,8 +2828,9 @@ status() {
 }
 
 dns() {
-  local ip4 ip6 dkim tlsa
+  local ip4 ip6 web dkim tlsa
   ip4="$(getkv MAIL_IPV4)"; ip6="$(getkv MAIL_IPV6)"
+  web="$(getkv WEB_IPV4)"; web="${web:-$ip4}"   # Webseite (mta-sts., weitere Domains)
   dkim="$(openssl pkey -in "/etc/fv-mail/dkim/$SELEKTOR.key" -pubout -outform DER 2>/dev/null | base64 -w0)"
   tlsa="$(openssl x509 -in /etc/fv-mail/tls/fullchain.pem -noout -pubkey | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
   cat <<EOF
@@ -2817,7 +2844,7 @@ $HOST.                      TXT    "v=spf1 a -all"
 $SELEKTOR._domainkey.$DOMAIN.  TXT  $(printf '%s' "v=DKIM1; k=rsa; p=$dkim" | fold -w 250 | sed 's/.*/"&"/' | paste -sd ' ')
 _dmarc.$DOMAIN.             TXT    "v=DMARC1; p=none; rua=mailto:postmaster@$DOMAIN"
 _mta-sts.$DOMAIN.           TXT    "v=STSv1; id=$(getkv MTA_STS_ID)"
-mta-sts.$DOMAIN.            A      $ip4      (Richtlinie liefert Caddy aus)
+mta-sts.$DOMAIN.            A      $web      (Richtlinie liefert die Webseite aus)
 _smtp._tls.$DOMAIN.         TXT    "v=TLSRPTv1; rua=mailto:postmaster@$DOMAIN"
 _submissions._tcp.$DOMAIN.  SRV    0 1 465 $HOST.
 _imaps._tcp.$DOMAIN.        SRV    0 1 993 $HOST.
@@ -2831,7 +2858,7 @@ _25._tcp.$HOST.             TLSA   3 1 1 $tlsa
 
 $(for z in $ZUSATZ; do cat <<ZONE
 Weitere Domain $z (Webseite leitet um; Mail empfangen und senden; Zone $z):
-$z.          A      $ip4
+$z.          A      $web
 $z.          MX     10 $HOST.
 $z.          TXT    "v=spf1 mx -all"
 $SELEKTOR._domainkey.$z.  TXT  (derselbe Wert wie bei $DOMAIN)
@@ -2848,6 +2875,7 @@ EOF
   pruefe() { local soll="$3" ist; ist="$(dig +short +time=3 +tries=2 @1.1.1.1 "$2" "$1" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"
     if [[ "$ist" == *"$soll"* && -n "$ist" ]]; then echo "  OK      $1 $2"; else echo "  FEHLT   $1 $2 (gefunden: ${ist:-nichts})"; fi; }
   pruefe "$HOST" A "$ip4"
+  pruefe "mta-sts.$DOMAIN" A "$web"
   pruefe "$DOMAIN" MX "$HOST"
   pruefe "$DOMAIN" TXT "v=spf1"
   pruefe "$SELEKTOR._domainkey.$DOMAIN" TXT "${dkim:0:40}"
