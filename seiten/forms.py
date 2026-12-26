@@ -5,15 +5,27 @@ from .models import Anhang, Seite, Stufe
 from .stufen import OEFFENTLICH
 
 
-class SeiteForm(forms.ModelForm):
+class KurzadresseFeld:
+    """Kurzadresse vor der Prüfung vereinheitlichen: Kleinbuchstaben, ohne
+    Schrägstriche und Leerzeichen am Rand; leer wird None (eindeutig erlaubt)."""
+
+    def clean_kurzadresse(self):
+        wert = (self.cleaned_data.get("kurzadresse") or "").strip().strip("/").lower()
+        return wert or None
+
+
+class SeiteForm(KurzadresseFeld, forms.ModelForm):
     class Meta:
         model = Seite
-        fields = ["titel", "datum", "stufe", "kreis", "inhalt"]
+        fields = ["titel", "datum", "stufe", "kreis", "kurzadresse", "inhalt"]
         widgets = {
             "datum": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "inhalt": forms.Textarea(attrs={"rows": 20, "data-editor": "tinymce"}),
         }
         labels = {"titel": "Titel", "datum": "Datum", "inhalt": "Inhalt"}
+        help_texts = {"kurzadresse": "Optional. Kleinbuchstaben, Ziffern und Bindestriche, z. B. „impressum“. "
+                                     "Ändert sich nicht mit dem Titel. Die Nummer der Seite bleibt gültig; "
+                                     "eine geänderte Kurzadresse leitet weiter."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

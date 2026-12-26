@@ -73,6 +73,7 @@ def seite_bearbeiten(request, pk=None):
         neue = NeueAnhaengeForm(seite=seite)
     return render(request, "seiten/bearbeiten.html", {
         "seite": seite, "form": form, "anhang_formset": anhang_formset, "neue": neue,
+        "basis_url": settings.FV_BASIS_URL,
     })
 
 
@@ -126,6 +127,8 @@ def fassung(request, pk, history_id):
         felder.append(("Datum", alt.datum, seite.datum))
     if alt.stufe_id != seite.stufe_id:
         felder.append(("Sichtbar für", _stufen_name(alt.stufe_id), seite.stufe_name))
+    if (alt.kurzadresse or None) != seite.kurzadresse:
+        felder.append(("Kurzadresse", alt.kurzadresse or "–", seite.kurzadresse or "–"))
     return render(request, "seiten/fassung.html", {
         "seite": seite, "alt": alt, "datum": datum,
         "unterschiede": unterschiede, "felder": felder,

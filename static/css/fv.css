@@ -62,6 +62,10 @@ a.knopf { display: inline-block; background: var(--akzent); color: #fff; padding
 .bearbeiten input[type=text], .bearbeiten input:not([type]) { max-width: none; }
 .bearbeiten #id_titel { width: 100%; max-width: none; font-size: 1.15rem; }
 .bearbeiten select, .bearbeiten input[type=date] { padding: .4rem; font: inherit; }
+.kurzadresse { display: flex; align-items: center; gap: .2rem; max-width: 40rem; }
+.kurzadresse .praefix { color: var(--grau); white-space: nowrap; }
+.bearbeiten .kurzadresse input { flex: 1; min-width: 8rem; }
+button.klein { margin-top: .3rem; padding: .25rem .6rem; font: inherit; font-size: .88rem; cursor: pointer; }
 .bearbeiten textarea { width: 100%; font: .95rem/1.4 monospace; }
 .hilfe { color: var(--grau); font-size: .88rem; margin: .2rem 0; }
 .errorlist { color: var(--akzent); margin: .2rem 0; padding-left: 1.2rem; }

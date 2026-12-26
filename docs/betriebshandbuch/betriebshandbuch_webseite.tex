@@ -1260,6 +1260,44 @@ den passenden \cmd{fv-web-restore}-Befehl. Dafür einen Stand \emph{vor} dem Lö
 wählen (\cmd{sudo fv-web-restore -l}). Danach denselben Befehl noch einmal aufrufen,
 er ergänzt die Anhänge.
 
+\subsection{Kurzadressen und Weiterleitungen}\label{sec:weiterleitungen}
+
+Seiten können eine \textbf{Kurzadresse} haben (\cmd{/impressum}); sie setzt, wer die Seite
+bearbeitet. Die Nummer (\cmd{/seite/12/}) bleibt gültig und verweist für Suchmaschinen auf
+die Kurzadresse (\cmd{canonical}). Alte Adressen beantwortet die Webseite über
+\textbf{Weiterleitungen} (Verwaltung $\rightarrow$ \emph{Weiterleitungen}, nur
+Administratoren):
+
+\begin{itemize}
+  \item \emph{frühere Kurzadresse}: entsteht automatisch, wenn eine Kurzadresse geändert wird;
+        leitet dauerhaft (301) auf die Seite weiter.
+  \item \emph{Kurzadresse einer gelöschten Seite}: antwortet mit „gibt es nicht mehr“
+        (410) und hält die Adresse frei von fremden Seiten. Wird die Seite mit
+        \cmd{seite\_wiederherstellen} zurückgeholt, gilt die Kurzadresse wieder.
+        \textbf{Löschen} der Weiterleitung gibt die Adresse für andere Seiten frei.
+  \item \emph{Adresse der früheren Webseite}: von Hand oder per Import angelegt, darf mehrere
+        Ebenen haben (\cmd{node/12}, \cmd{verein/vorstand}).
+\end{itemize}
+
+Ohne Leserecht gibt es auch über eine Weiterleitung nur „nicht gefunden“ (404).
+Die Spalten \emph{Aufrufe} und \emph{Zuletzt aufgerufen} zeigen, ob alte Adressen noch
+benutzt werden.
+
+\textbf{Import} der Adressen der früheren Webseite (z.\,B.\ aus dem Drupal-Export:
+Alias-Tabelle und \cmd{node/<nr>}), eine Zeile je Adresse:
+\begin{befehl}
+alter_pfad;seiten_nr
+node/12;7
+verein/vorstand;7
+\end{befehl}
+\begin{befehl}
+sudo fv-manage weiterleitungen_importieren /tmp/weiterleitungen.csv --probe   # nur prüfen
+sudo fv-manage weiterleitungen_importieren /tmp/weiterleitungen.csv
+\end{befehl}
+Fehlerhafte Zeilen (Seite fehlt, Adresse von der Webseite belegt, schon Kurzadresse)
+nennt der Befehl und überspringt sie; vorhandene Weiterleitungen derselben Adresse werden
+umgestellt.
+
 \subsection{Person ohne E-Mail-Versand einladen}
 
 Solange \cmd{FV\_MAIL=datei} gilt, zeigt die Verwaltung beim Einladen den Link an.

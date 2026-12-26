@@ -19,7 +19,9 @@ from simple_history.admin import SimpleHistoryAdmin
 from . import rechte
 from .konto import mails_werden_verschickt, sende_einladung
 from . import mail
-from .models import AdressSperre, Alias, Anhang, Kreis, Profil, Seite, Stufe, Verteiler, Webseite
+from .forms import KurzadresseFeld
+from .models import (AdressSperre, Alias, Anhang, Kreis, Profil, Seite, Stufe, Verteiler, Webseite,
+                     Weiterleitung)
 
 User = get_user_model()
 
@@ -53,13 +55,66 @@ class AnhangInline(NurVorstand, admin.TabularInline):
     readonly_fields = ("dateiname",)
 
 
+class SeiteAdminForm(KurzadresseFeld, forms.ModelForm):
+    class Meta:
+        model = Seite
+        fields = "__all__"
+
+
 @admin.register(Seite)
 class SeiteAdmin(NurVorstand, SimpleHistoryAdmin):
-    list_display = ("titel", "datum", "stufe", "kreis", "geaendert")
+    form = SeiteAdminForm
+    list_display = ("titel", "datum", "stufe", "kreis", "kurzadresse", "geaendert")
     list_filter = ("stufe", "kreis")
-    search_fields = ("titel", "inhalt")
+    search_fields = ("titel", "inhalt", "kurzadresse")
     date_hierarchy = "datum"
     inlines = [AnhangInline]
+
+
+class NurAdministrator:
+    def _admin(self, request):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_module_permission(self, request):
+        return self._admin(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._admin(request)
+
+    def has_add_permission(self, request, *args):
+        return self._admin(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._admin(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._admin(request)
+
+
+@admin.register(Weiterleitung)
+class WeiterleitungAdmin(NurAdministrator, admin.ModelAdmin):
+    """Alte Adressen → Seiten. Löschen gibt eine Adresse frei (z. B. die
+    Kurzadresse einer gelöschten Seite)."""
+
+    list_display = ("adresse", "ziel_anzeige", "art", "aufrufe", "zuletzt", "erstellt")
+    list_filter = ("art",)
+    search_fields = ("pfad",)
+    raw_id_fields = ("seite",)
+    readonly_fields = ("aufrufe", "zuletzt", "erstellt")
+    fields = ("pfad", "seite", "art", "aufrufe", "zuletzt", "erstellt")
+
+    @admin.display(description="Alte Adresse", ordering="pfad")
+    def adresse(self, obj):
+        return f"/{obj.pfad}"
+
+    @admin.display(description="Ziel")
+    def ziel_anzeige(self, obj):
+        ziel = obj.ziel()
+        if ziel:
+            return format_html('<a href="{}">{}</a>', ziel.get_absolute_url(), ziel.titel)
+        if obj.seite_id:
+            return f"gelöschte Seite Nr. {obj.seite_id} (410)"
+        return "– (410)"
 
 
 # ------------------------------------------------------------------ Benutzer
