@@ -10,9 +10,20 @@
   {% with n=seite.anhaenge.count %}
     {% if n %}<p>Dabei {% if n == 1 %}wird auch 1 Anhang{% else %}werden auch {{ n }} Anhänge{% endif %} endgültig gelöscht.</p>{% endif %}
   {% endwith %}
+  {% if im_menue %}
+    <div class="hinweis-kasten">
+      <p><strong>Diese Seite steht im Menü und kann deshalb nicht gelöscht werden:</strong></p>
+      <ul>{% for m in im_menue %}
+        <li><a href="{% url 'admin:seiten_menuepunkt_change' m.pk %}">{{ m.get_ort_display }}: {{ m }}</a></li>
+      {% endfor %}</ul>
+      <p>Bitte zuerst den Menüpunkt entfernen oder auf eine andere Seite zeigen lassen.</p>
+    </div>
+    <p><a href="{{ seite.get_absolute_url }}">Zurück zur Seite</a></p>
+  {% else %}
   <form method="post" class="knoepfe">
     {% csrf_token %}
     <button type="submit" class="gefahr">Endgültig löschen</button>
     <a href="{{ seite.get_absolute_url }}">Abbrechen</a>
   </form>
+  {% endif %}
 {% endblock %}

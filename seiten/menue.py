@@ -1,0 +1,73 @@
+"""Menü der Kopf- und Fußzeile (FV-2): sichtbare Punkte je Person.
+
+Eine Abfrage je Seitenaufruf (nur wenn eine Vorlage das Menü verwendet); die
+Rechte prüft seiten.rechte wie bei den Seiten selbst.
+"""
+
+from django.urls import reverse
+
+from . import rechte
+from .models import Menuepunkt
+
+
+class Eintrag:
+    """Ein sichtbarer Menüpunkt für die Vorlage."""
+
+    def __init__(self, punkt, ziel):
+        self.beschriftung = punkt.beschriftung
+        self.ziel = ziel                    # None: Obermenü ohne (lesbares) Ziel
+        self.extern = bool(ziel) and punkt.extern
+        self.neues_fenster = punkt.neues_fenster
+        self.unterpunkte = []
+        self.aktuell = False                # dieser Punkt oder einer seiner Unterpunkte
+        self.selbst_aktuell = False         # genau dieser Punkt
+        self._pfade = set()
+        if ziel and not self.extern:
+            self._pfade.add(ziel)
+            if punkt.seite_id:
+                self._pfade.add(reverse("seite", args=[punkt.seite_id]))
+
+    def markiere(self, pfad):
+        for u in self.unterpunkte:
+            u.markiere(pfad)
+        self.selbst_aktuell = pfad in self._pfade
+        self.aktuell = self.selbst_aktuell or any(u.aktuell for u in self.unterpunkte)
+        return self.aktuell
+
+
+def menue(user, pfad=""):
+    """{"kopf": [Eintrag …], "fuss": [Eintrag …]} mit dem, was diese Person sehen darf."""
+    rang = rechte.stufe_von(user)
+
+    def ziel(p):
+        if p.seite_id:
+            return p.seite.get_absolute_url() if rechte.darf_lesen(user, p.seite) else False
+        if p.stufe_id and rang < p.stufe.rang:
+            return False
+        return p.adresse or None
+
+    punkte = list(Menuepunkt.objects.filter(aktiv=True)
+                  .select_related("seite__stufe", "stufe")
+                  .order_by("reihenfolge", "pk"))
+    kinder = {}
+    for p in punkte:
+        if p.obermenue_id:
+            z = ziel(p)
+            if z:
+                kinder.setdefault(p.obermenue_id, []).append(Eintrag(p, z))
+
+    ergebnis = {Menuepunkt.KOPF: [], Menuepunkt.FUSS: []}
+    for p in punkte:
+        if p.obermenue_id:
+            continue
+        z = ziel(p)
+        unter = kinder.get(p.pk, []) if p.ort == Menuepunkt.KOPF else []
+        if z is False and not unter:
+            continue                         # nicht lesbar, nichts darunter
+        if not z and not unter:
+            continue                         # leeres Obermenü
+        e = Eintrag(p, z or None)
+        e.unterpunkte = unter
+        e.markiere(pfad)
+        ergebnis[p.ort].append(e)
+    return {"kopf": ergebnis[Menuepunkt.KOPF], "fuss": ergebnis[Menuepunkt.FUSS]}

@@ -56,6 +56,7 @@
         Text, Dateien. \knopf{Speichern}.
   \item Unter jeder Seite: \emph{Bearbeiten · Versionsverlauf · Als Newsletter
         versenden · Löschen}.
+  \item Menü in Kopf- und Fußzeile: \emph{Verwaltung} $\rightarrow$ \emph{Menü}.
   \item Personen anlegen und einladen: \emph{Verwaltung} $\rightarrow$
         \emph{Benutzer} $\rightarrow$ \knopf{Benutzer hinzufügen}.
 \end{enumerate}
@@ -73,6 +74,7 @@ um das, was nur der Vorstand kann:
 \begin{itemize}
   \item Seiten anlegen, ändern und löschen, Dateien und Bilder anhängen,
   \item frühere Fassungen einer Seite ansehen und wiederherstellen,
+  \item das Menü in Kopf- und Fußzeile pflegen,
   \item Seiten als Newsletter per E-Mail verschicken,
   \item Personen anlegen, einladen, einer Stufe zuordnen und deaktivieren.
 \end{itemize}
@@ -274,6 +276,10 @@ bestätigen. Dabei werden auch alle Anhänge der Seite gelöscht. Wer danach die
 Kurzadresse der Seite aufruft, erfährt, dass es die Seite nicht mehr gibt; die
 Kurzadresse bleibt belegt, damit alte Links nicht auf eine andere Seite führen.
 
+Steht die Seite im Menü, lässt sie sich nicht löschen. Die Rückfrage nennt dann den
+Menüpunkt; entfernen Sie ihn zuerst oder lassen Sie ihn auf eine andere Seite zeigen
+(Abschnitt~\ref{sec:menue}).
+
 \foto[0.62\textwidth]{v10_loeschen}{Rückfrage vor dem Löschen}
 
 \begin{dshinweis}[title=Lieber verstecken als löschen]
@@ -281,6 +287,51 @@ Eine gelöschte Seite lässt sich auf der Webseite nicht zurückholen, nur die
 Betreuung kann sie aus der Datensicherung wiederherstellen. Soll eine Seite nur
 nicht mehr zu sehen sein, stellen Sie stattdessen \emph{Sichtbar für} auf
 \stufe{Vorstand}.
+\end{dshinweis}
+
+% ------------------------------------------------------------------
+\section{Das Menü}\label{sec:menue}
+
+Die Webseite hat zwei Menüs, die Sie selbst pflegen: das \textbf{Hauptmenü} unter dem
+Namen der Webseite (mit Untermenüs) und eine Reihe von Links in der \textbf{Fußzeile}
+(neben Impressum und Datenschutz). Beide finden Sie in der \emph{Verwaltung} unter
+\emph{Menü}.
+
+\subsection*{Menüpunkt anlegen}
+
+\knopf{Menüpunkt hinzufügen}:
+
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=0.4\baselineskip]
+  \item[Menü] \emph{Kopfzeile} (Hauptmenü) oder \emph{Fußzeile}.
+  \item[Beschriftung] kurz halten, z.\,B.\ \emph{Verein}, \emph{Termine}, \emph{Kontakt}.
+  \item[Obermenü] leer lassen für einen Punkt der obersten Ebene. Für einen Unterpunkt das
+    Obermenü wählen, z.\,B.\ \emph{Verein} $\rightarrow$ \emph{Vorstand}. Es gibt nur eine
+    Unterebene; die Fußzeile hat keine Unterpunkte.
+  \item[Reihenfolge] kleinere Zahlen stehen weiter vorn (z.\,B.\ 10, 20, 30 -- dann passt
+    später etwas dazwischen). In der Liste können Sie die Zahlen direkt ändern.
+  \item[Seite] Ziel ist eine Seite der Webseite. Tippen Sie einen Teil des Titels ein und
+    wählen Sie die Seite aus.
+  \item[Adresse] \emph{oder} ein anderes Ziel: \emph{/} für die Startseite oder eine
+    Webadresse wie \emph{https://…}. Für fremde Webseiten \emph{In neuem Fenster öffnen}
+    anhaken.
+  \item[Sichtbar ab] nur bei Adressen: erst ab dieser Stufe zu sehen.
+  \item[Aktiv] Haken entfernen, um einen Punkt vorübergehend auszublenden.
+\end{description}
+
+Ein Punkt im Hauptmenü \emph{ohne} Seite und Adresse ist ein reines Obermenü: Ein Klick
+klappt nur seine Unterpunkte auf.
+
+\subsection*{Wer sieht welchen Menüpunkt?}
+
+Ein Menüpunkt mit Seite ist nur für Personen zu sehen, die die Seite lesen dürfen
+(Stufe und gegebenenfalls Kreis). Eine Seite für \stufe{Mitglieder} steht also für
+Gäste nicht im Menü. Ein Obermenü, unter dem niemand etwas sehen darf, verschwindet
+ganz. Auf dem Smartphone liegt das Hauptmenü hinter dem Knopf \knopf{Menü}.
+
+\begin{dshinweis}[title=Seiten im Menü sind geschützt]
+Eine Seite, die im Menü steht, kann nicht gelöscht werden. Ändern Sie dagegen ihre
+Sichtbarkeit, ändert sich auch, wer den Menüpunkt sieht. Beim Bearbeiten einer solchen
+Seite steht oben ein Hinweis mit dem Menüpunkt.
 \end{dshinweis}
 
 % ------------------------------------------------------------------

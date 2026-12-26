@@ -20,8 +20,8 @@ from . import rechte
 from .konto import mails_werden_verschickt, sende_einladung
 from . import mail
 from .forms import KurzadresseFeld
-from .models import (AdressSperre, Alias, Anhang, Kreis, Profil, Seite, Stufe, Verteiler, Webseite,
-                     Weiterleitung)
+from .models import (AdressSperre, Alias, Anhang, Kreis, Menuepunkt, Profil, Seite, Stufe, Verteiler,
+                     Webseite, Weiterleitung)
 
 User = get_user_model()
 
@@ -69,6 +69,56 @@ class SeiteAdmin(NurVorstand, SimpleHistoryAdmin):
     search_fields = ("titel", "inhalt", "kurzadresse")
     date_hierarchy = "datum"
     inlines = [AnhangInline]
+
+
+@admin.register(Menuepunkt)
+class MenuepunktAdmin(NurVorstand, SimpleHistoryAdmin):
+    """Menü der Kopf- und Fußzeile (FV-2). Liste als Baum: Unterpunkte eingerückt
+    unter ihrem Obermenü; Reihenfolge und „Aktiv“ direkt in der Liste änderbar."""
+
+    list_display = ("baum", "ort", "ziel_anzeige", "sichtbar", "reihenfolge", "aktiv")
+    list_display_links = ("baum",)
+    list_editable = ("reihenfolge", "aktiv")
+    list_filter = ("ort", "aktiv")
+    search_fields = ("beschriftung", "adresse", "seite__titel")
+    autocomplete_fields = ("seite",)
+    fieldsets = (
+        (None, {"fields": ("ort", "beschriftung", "obermenue", "reihenfolge", "aktiv")}),
+        ("Ziel", {"fields": ("seite", "adresse", "neues_fenster", "stufe"),
+                  "description": "Eine Seite <em>oder</em> eine Adresse. Ein Punkt der Kopfzeile ohne "
+                                 "Ziel ist ein Obermenü, das nur seine Unterpunkte aufklappt."}),
+    )
+
+    def get_queryset(self, request):
+        from django.db.models import F
+        from django.db.models.functions import Coalesce
+
+        return (super().get_queryset(request)
+                .select_related("seite__stufe", "seite__kreis", "obermenue", "stufe")
+                .order_by("ort", Coalesce("obermenue__reihenfolge", "reihenfolge"),
+                          Coalesce("obermenue_id", "id"), F("obermenue_id").asc(nulls_first=True),
+                          "reihenfolge", "id"))
+
+    @admin.display(description="Menüpunkt")
+    def baum(self, obj):
+        if obj.obermenue_id:
+            return format_html("<span style=\"padding-left:1.6em\">↳ {}</span>", obj.beschriftung)
+        return format_html("<strong>{}</strong>", obj.beschriftung)
+
+    @admin.display(description="Ziel")
+    def ziel_anzeige(self, obj):
+        if obj.seite_id:
+            return format_html('Seite: <a href="{}">{}</a>', obj.seite.get_absolute_url(), obj.seite.titel)
+        return obj.adresse or "– (Obermenü)"
+
+    @admin.display(description="Sichtbar für")
+    def sichtbar(self, obj):
+        if obj.seite_id:
+            text = obj.seite.stufe.name if obj.seite.stufe_id else "alle"
+            if obj.seite.kreis_id:
+                text += f", nur Kreis {obj.seite.kreis}"
+            return text
+        return f"ab {obj.stufe.name}" if obj.stufe_id else "alle"
 
 
 class NurAdministrator:

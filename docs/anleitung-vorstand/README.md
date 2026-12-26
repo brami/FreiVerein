@@ -1,7 +1,7 @@
 # Anleitung für den Vorstand
 
 `anleitung_vorstand_webseite.pdf` – Zwei-Faktor-Anmeldung, Seiten anlegen/ändern/löschen,
-Editor, Kurzadressen, Dateien und Bilder, Versionsverlauf, Newsletter (Probe, Pause, Abbrechen,
+Editor, Kurzadressen, Dateien und Bilder, Versionsverlauf, Menü, Newsletter (Probe, Pause, Abbrechen,
 Protokoll), Benutzer anlegen/einladen/ändern/deaktivieren, häufige Fragen.
 
 PDF erzeugen: `pdflatex anleitung_vorstand_webseite.tex` (dreimal).

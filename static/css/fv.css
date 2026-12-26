@@ -27,6 +27,37 @@ a { color: var(--akzent); }
 .marke .slogan { display: block; color: var(--grau); font-size: .95rem; }
 .konto { display: flex; gap: 1rem; align-items: center; font-size: .95rem; }
 .konto form { margin: 0; }
+/* Menü der Kopfzeile (FV-2) */
+.menue { border-top: 1px solid var(--linie); }
+.kopf .menue .rahmen { display: block; padding-top: 0; padding-bottom: 0; }
+.menue ul { list-style: none; margin: 0; padding: 0; }
+#menue-liste { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+#menue-liste > li { position: relative; }
+#menue-liste a, #menue-liste summary { display: block; padding: .55rem 0; color: var(--text);
+                                       text-decoration: none; cursor: pointer; }
+#menue-liste summary { list-style: none; }
+#menue-liste summary::-webkit-details-marker { display: none; }
+#menue-liste summary::after { content: " ▾"; color: var(--grau); }
+#menue-liste a:hover, #menue-liste summary:hover, #menue-liste a[aria-current="page"],
+#menue-liste > li.aktuell > a, #menue-liste > li.aktuell > details > summary { color: var(--akzent); }
+#menue-liste > li.aktuell > a, #menue-liste > li.aktuell > details > summary { font-weight: 600; }
+#menue-liste details ul { position: absolute; z-index: 10; min-width: 13rem; background: #fff;
+                          border: 1px solid var(--linie); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+                          padding: .3rem 0; }
+#menue-liste details li a { padding: .4rem .9rem; white-space: nowrap; }
+.menue-schalter { margin: .4rem 0; padding: .35rem .9rem; font: inherit; cursor: pointer;
+                  background: #fff; border: 1px solid var(--linie); }
+.menue-schalter::before { content: "☰ "; }
+@media (max-width: 40rem) {
+  .menue.mit-js #menue-liste { display: none; }
+  .menue.mit-js #menue-liste.offen { display: block; }
+  #menue-liste { display: block; }
+  #menue-liste details ul { position: static; border: 0; box-shadow: none; padding: 0 0 .3rem 1rem;
+                            min-width: 0; background: none; }
+  #menue-liste details li a { padding: .35rem 0; }
+}
+@media (min-width: 40.01rem) { .menue-schalter { display: none; } }
+
 button.link { background: none; border: 0; padding: 0; color: var(--akzent);
               text-decoration: underline; font: inherit; cursor: pointer; }
 
@@ -68,6 +99,7 @@ a.knopf { display: inline-block; background: var(--akzent); color: #fff; padding
 button.klein { margin-top: .3rem; padding: .25rem .6rem; font: inherit; font-size: .88rem; cursor: pointer; }
 .bearbeiten textarea { width: 100%; font: .95rem/1.4 monospace; }
 .hilfe { color: var(--grau); font-size: .88rem; margin: .2rem 0; }
+.hinweis-kasten { border-left: 4px solid var(--akzent); background: var(--hell); padding: .6rem 1rem; margin: 1rem 0; }
 .errorlist { color: var(--akzent); margin: .2rem 0; padding-left: 1.2rem; }
 fieldset.anhaenge { border: 1px solid var(--linie); padding: .8rem 1rem; margin: 1.5rem 0; }
 .knoepfe { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
