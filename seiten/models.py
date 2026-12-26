@@ -16,6 +16,7 @@ from django.utils.text import Truncator
 from simple_history.models import HistoricalRecords
 
 from .bilder import fassungen, ist_bildname, pruefe_bild
+from .kurzadressen import normalisiere, pruefe_kurzadresse, pruefe_pfad
 from .stufen import OEFFENTLICH
 
 # Erlaubte HTML-Elemente im Seiteninhalt; alles andere entfernt nh3.
@@ -208,6 +209,13 @@ class Seite(models.Model):
         on_delete=models.PROTECT, related_name="seiten", help_text=KREIS_HILFE,
     )
     inhalt = models.TextField(blank=True)
+    kurzadresse = models.CharField(
+        "Kurzadresse", max_length=60, unique=True, null=True, blank=True,
+        validators=[pruefe_kurzadresse],
+        error_messages={"unique": "Diese Kurzadresse hat schon eine andere Seite."},
+        help_text="Optional, z. B. „impressum“ für /impressum. Kleinbuchstaben, Ziffern, Bindestriche. "
+                  "Die Nummer der Seite bleibt gültig; eine geänderte Kurzadresse leitet weiter.",
+    )
     erstellt = models.DateTimeField(auto_now_add=True)
     geaendert = models.DateTimeField(auto_now=True)
 
@@ -221,11 +229,42 @@ class Seite(models.Model):
     def __str__(self):
         return self.titel
 
+    def clean(self):
+        super().clean()
+        self.kurzadresse = self.kurzadresse or None
+        if self.kurzadresse:
+            fremd = Weiterleitung.objects.filter(pfad=self.kurzadresse)
+            if self.pk:
+                fremd = fremd.exclude(seite_id=self.pk)
+            w = fremd.first()
+            if w:
+                ziel = w.ziel()
+                if ziel:
+                    text = (f"Diese Adresse leitet auf die Seite „{ziel.titel}“ weiter (frühere Adresse). "
+                            "Ein Administrator kann die Weiterleitung in der Verwaltung löschen.")
+                else:
+                    text = ("Diese Adresse gehörte zu einer gelöschten Seite. Ein Administrator kann sie "
+                            "in der Verwaltung unter „Weiterleitungen“ freigeben.")
+                raise ValidationError({"kurzadresse": text})
+
     def save(self, *args, **kwargs):
         self.inhalt = bereinige_html(self.inhalt)
+        self.kurzadresse = self.kurzadresse or None
+        alt = None
+        if self.pk:
+            alt = Seite.objects.filter(pk=self.pk).values_list("kurzadresse", flat=True).first()
         super().save(*args, **kwargs)
+        if alt != self.kurzadresse:
+            # frühere Kurzadresse leitet weiter; die eigene (wieder) benutzte wird frei
+            if alt:
+                Weiterleitung.objects.update_or_create(
+                    pfad=alt, defaults={"seite_id": self.pk, "art": Weiterleitung.UMBENANNT})
+        if self.kurzadresse:
+            Weiterleitung.objects.filter(pfad=self.kurzadresse, seite_id=self.pk).delete()
 
     def get_absolute_url(self):
+        if self.kurzadresse:
+            return reverse("kurzadresse", args=[self.kurzadresse])
         return reverse("seite", args=[self.pk])
 
     @property
@@ -675,3 +714,65 @@ class PlusAdresse(models.Model):
     def zusatz(self):
         lokal = self.adresse.split("@")[0]
         return lokal.split("+", 1)[1] if "+" in lokal else ""
+
+
+class Weiterleitung(models.Model):
+    """Alte Adresse → Seite: frühere Kurzadressen und Adressen der früheren Webseite.
+
+    Die Seite wird nur über ihre Nummer verknüpft (ohne Fremdschlüssel in der
+    Datenbank): Wird sie gelöscht, antwortet die Adresse mit 410 („gibt es nicht
+    mehr“); wird sie wiederhergestellt, leitet die Adresse wieder weiter.
+    """
+
+    UMBENANNT, ALT, GELOESCHT = "umbenannt", "alt", "geloescht"
+    ARTEN = [
+        (UMBENANNT, "frühere Kurzadresse"),
+        (ALT, "Adresse der früheren Webseite"),
+        (GELOESCHT, "Kurzadresse einer gelöschten Seite"),
+    ]
+
+    pfad = models.CharField(
+        "Alte Adresse", max_length=255, unique=True,
+        error_messages={"unique": "Für diese Adresse gibt es schon eine Weiterleitung."},
+        help_text="Ohne Domain und ohne führenden Schrägstrich, z. B. „node/12“ oder „verein/vorstand“.",
+    )
+    seite = models.ForeignKey(
+        Seite, verbose_name="Ziel", null=True, blank=True, related_name="+",
+        on_delete=models.DO_NOTHING, db_constraint=False,
+        help_text="Leer: die Adresse antwortet mit „gibt es nicht mehr“ (410).",
+    )
+    art = models.CharField("Art", max_length=20, choices=ARTEN, default=ALT)
+    aufrufe = models.PositiveIntegerField("Aufrufe", default=0, editable=False)
+    zuletzt = models.DateTimeField("Zuletzt aufgerufen", null=True, blank=True, editable=False)
+    erstellt = models.DateTimeField("Angelegt", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Weiterleitung"
+        verbose_name_plural = "Weiterleitungen"
+        ordering = ["pfad"]
+
+    def __str__(self):
+        return f"/{self.pfad}"
+
+    def ziel(self):
+        """Die Zielseite oder None (keine angegeben oder gelöscht)."""
+        if not self.seite_id:
+            return None
+        return Seite.objects.select_related("kreis").filter(pk=self.seite_id).first()
+
+    def clean(self):
+        super().clean()
+        self.pfad = normalisiere(self.pfad)
+        pruefe_pfad(self.pfad)
+        s = Seite.objects.filter(kurzadresse=self.pfad).first()
+        if s:
+            raise ValidationError({"pfad": f"„/{self.pfad}“ ist die Kurzadresse der Seite „{s.titel}“."})
+
+
+@models.signals.pre_delete.connect
+def _kurzadresse_vormerken(sender, instance, **kwargs):
+    """Kurzadresse einer gelöschten Seite bleibt belegt (410), damit alte Links
+    nicht später auf eine fremde Seite zeigen."""
+    if sender is Seite and instance.kurzadresse:
+        Weiterleitung.objects.update_or_create(
+            pfad=instance.kurzadresse, defaults={"seite_id": instance.pk, "art": Weiterleitung.GELOESCHT})

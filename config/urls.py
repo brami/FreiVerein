@@ -66,4 +66,6 @@ urlpatterns = [
     path("ueber/lizenz.txt", views.lizenztext, name="lizenz_programm"),
     path("ueber/lizenz-dokumentation.txt", views.lizenztext, {"teil": "doku"}, name="lizenz_doku"),
     path(ADMIN_PFAD, admin.site.urls),
+    # Kurzadressen (/impressum) und Weiterleitungen alter Adressen – immer als letzte Route
+    path("<path:pfad>", views.kurzadresse, name="kurzadresse"),
 ]

@@ -21,6 +21,14 @@
       <div class="feld">{{ form.kreis.label_tag }} {{ form.kreis }} {{ form.kreis.errors }}
         <p class="hilfe">{{ form.kreis.help_text }} Kreise legen Sie in der Verwaltung an.</p></div>
     </div>
+    <div class="zeile">
+      <div class="feld breit">{{ form.kurzadresse.label_tag }}
+        <span class="kurzadresse"><span class="praefix">{{ basis_url }}/</span>{{ form.kurzadresse }}</span>
+        <button type="button" class="klein" data-kurzadresse-vorschlag
+                data-feld="{{ form.kurzadresse.id_for_label }}" data-titel="{{ form.titel.id_for_label }}">aus dem Titel vorschlagen</button>
+        {{ form.kurzadresse.errors }}
+        <p class="hilfe">{{ form.kurzadresse.help_text }}</p></div>
+    </div>
     <div class="feld">{{ form.inhalt.label_tag }} {{ form.inhalt }} {{ form.inhalt.errors }}</div>
 
     <fieldset class="anhaenge">
@@ -58,4 +66,5 @@
 
   <script src="{% static 'vendor/tinymce/tinymce.min.js' %}"></script>
   <script src="{% static 'js/editor.js' %}" data-basis="{% static 'vendor/tinymce' %}"></script>
+  <script src="{% static 'js/kurzadresse.js' %}"></script>
 {% endblock %}

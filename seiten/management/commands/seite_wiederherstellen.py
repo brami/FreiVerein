@@ -13,7 +13,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from seiten.models import Anhang, Seite, Stufe
+from seiten.models import Anhang, Seite, Stufe, Weiterleitung
 
 
 class Command(BaseCommand):
@@ -58,6 +58,12 @@ class Command(BaseCommand):
                 seite.stufe = ersatz
                 self.stdout.write(f"Die Stufe der Seite gibt es nicht mehr – vorerst sichtbar für: "
                                   f"{ersatz.name if ersatz else 'Öffentlich'}.")
+            k = seite.kurzadresse
+            if k and (Seite.objects.filter(kurzadresse=k).exists()
+                      or Weiterleitung.objects.filter(pfad=k).exclude(seite_id=nr).exists()):
+                seite.kurzadresse = None
+                self.stdout.write(f"Die Kurzadresse /{k} ist inzwischen anders vergeben – die Seite "
+                                  "ist vorerst nur unter ihrer Nummer erreichbar.")
             seite._change_reason = "wiederhergestellt"
             seite.save()
             self.stdout.write(f"Seite wiederhergestellt: „{seite.titel}“ ({seite.get_absolute_url()})")

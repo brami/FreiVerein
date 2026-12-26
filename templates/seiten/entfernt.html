@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block titel %}Nicht mehr vorhanden – {{ fv_webseite.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block inhalt %}
+  <h1>Diese Seite gibt es nicht mehr</h1>
+  <p>Die Seite unter dieser Adresse wurde entfernt.</p>
+  <p><a href="{% url 'startseite' %}">Zur Startseite</a></p>
+{% endblock %}

@@ -1,10 +1,14 @@
+from django.conf import settings
 from django.db import connection
+from django.db.models import F
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import Resolver404, resolve
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from . import rechte
-from .models import Anhang, Seite
+from . import kurzadressen, rechte
+from .models import Anhang, Seite, Weiterleitung
 
 
 def _verweigert(request):
@@ -26,9 +30,11 @@ def startseite(request):
     })
 
 
-@require_GET
-def seite(request, pk):
-    s = get_object_or_404(Seite.objects.select_related("kreis").prefetch_related("anhaenge__kreis"), pk=pk)
+def _seiten():
+    return Seite.objects.select_related("kreis").prefetch_related("anhaenge__kreis")
+
+
+def _seite_zeigen(request, s):
     if not rechte.darf_lesen(request.user, s):
         return _verweigert(request)
     rechte.anhaenge_zuordnen(request.user, [s])
@@ -36,7 +42,57 @@ def seite(request, pk):
         "seite": s,
         "anhaenge": s.sichtbare_anhaenge(),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),
+        # /seite/12/ und /kurzadresse zeigen dasselbe – Suchmaschinen nehmen die Kurzadresse
+        "kanonisch": settings.FV_BASIS_URL + s.get_absolute_url(),
     })
+
+
+@require_GET
+def seite(request, pk):
+    return _seite_zeigen(request, get_object_or_404(_seiten(), pk=pk))
+
+
+def _mit_anfrage(request, pfad):
+    q = request.META.get("QUERY_STRING", "")
+    return pfad + ("?" + q if q else "")
+
+
+@require_GET
+def kurzadresse(request, pfad):
+    """Letzte Route: Kurzadresse einer Seite, sonst Weiterleitung, sonst 404.
+
+    Ohne Leserecht gibt es wie bei /seite/<nr>/ immer 404 – auch eine Weiterleitung
+    verrät nicht, dass es hinter der Adresse eine geschützte Seite gibt.
+    """
+    norm = kurzadressen.normalisiere(pfad)
+    erster = norm.split("/")[0]
+    if kurzadressen.gesperrt(erster):
+        # Ersatz für APPEND_SLASH, das wegen dieser Sammelroute nicht mehr greift
+        if not pfad.endswith("/"):
+            try:
+                if resolve("/" + pfad + "/").url_name != "kurzadresse":
+                    return redirect(_mit_anfrage(request, "/" + pfad + "/"), permanent=True)
+            except Resolver404:
+                pass
+        raise Http404
+    if norm != pfad and norm:
+        # /Impressum/ → /impressum
+        return redirect(_mit_anfrage(request, "/" + norm), permanent=True)
+
+    s = _seiten().filter(kurzadresse=norm).first()
+    if s is not None:
+        return _seite_zeigen(request, s)
+
+    w = Weiterleitung.objects.filter(pfad=norm).first()
+    if w is None:
+        raise Http404
+    Weiterleitung.objects.filter(pk=w.pk).update(aufrufe=F("aufrufe") + 1, zuletzt=timezone.now())
+    ziel = w.ziel()
+    if ziel is None:
+        return render(request, "seiten/entfernt.html", status=410)
+    if not rechte.darf_lesen(request.user, ziel):
+        return _verweigert(request)
+    return redirect(_mit_anfrage(request, ziel.get_absolute_url()), permanent=True)
 
 
 def _ausliefern(request, pk, feld):

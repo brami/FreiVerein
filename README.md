@@ -2,7 +2,7 @@
 
 **FreiVerein** ist freie Software (AGPL) für die Webseite und die Postfächer eines Vereins:
 öffentliche Seiten und geschützter Bereich mit frei benennbaren Stufen (hier: Öffentlich <
-Fördermitglieder < Mitglieder < Vorstand), Anhänge mit Rechteprüfung, Versionsverlauf,
+Fördermitglieder < Mitglieder < Vorstand), Anhänge mit Rechteprüfung, Kurzadressen (`/impressum`) mit Weiterleitungen, Versionsverlauf,
 Newsletter sowie Vereinspostfächer, Verteiler und Aliase für einen eigenen Mailserver.
 Django-6.1-Anwendung; im Einsatz beim Förderverein KF/JF Kreuzau.
 
@@ -31,8 +31,9 @@ Tests: `python -m pytest`
 
 - `seiten/rechte.py` – **die einzige Stelle**, an der über Sichtbarkeit und
   Bearbeitungsrechte entschieden wird
-- `seiten/models.py` – Seite und Anhang (mit Versionsverlauf, HTML-Bereinigung)
-- `seiten/views.py` – Startseite, Seitenansicht, Anhang-Download
+- `seiten/models.py` – Seite und Anhang (mit Versionsverlauf, HTML-Bereinigung), Weiterleitung
+- `seiten/views.py` – Startseite, Seitenansicht, Kurzadressen und Weiterleitungen, Anhang-Download
+- `seiten/kurzadressen.py` – Prüfung und gesperrte Wörter der Kurzadressen ([Konzept](docs/konzepte/kurzadressen.md))
 - `seiten/konto.py` – Anmeldung (django-allauth): keine Registrierung, Einladung per
   Link, Pflicht zur Zwei-Faktor-Anmeldung für den Vorstand
 - `seiten/admin.py` – Benutzerverwaltung für den Vorstand (anlegen, einladen, Stufen zuordnen),
