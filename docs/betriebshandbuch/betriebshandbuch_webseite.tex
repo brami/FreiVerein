@@ -223,7 +223,7 @@ BACKUP_REPO="sftp://u12345@u12345.your-storagebox.de:23/fv-web"
 \end{befehl}
 
 \begin{itemize}
-  \item Gespeichert werden \cmd{-H -d -A -x -I -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
+  \item Gespeichert werden \cmd{-H -d -A -x -I -J -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
         Optionen (\cmd{-c -U -N -L -r -a -m -y}) nicht.
   \item Etwas abschalten (z.\,B.\ www): in der Datei auf \cmd{0} setzen.
   \item Die Datei enthält keine Passwörter. Sie gehört zu den Unterlagen der Betreuung
@@ -502,12 +502,27 @@ server {                                   # nur mit Mailserver
 
 \begin{dshinweis}[title={Mail hinter einem Proxy}]
 Ein Mailserver braucht eine eigene öffentliche Adresse mit passendem Reverse-DNS (PTR);
-über den Web-Proxy geht das nicht. Üblich ist eine \textbf{zusätzliche öffentliche IPv4},
-die auf dem Host per Portweiterleitung (DNAT: 25, 465, 587, 993, 4190) an die VM geht; diese
-Ports in der Firewall des Hypervisors freigeben. Danach Abschnitt~\ref{sec:mail};
-\cmd{mail.<domain>} zeigt auf die zusätzliche Adresse. (Das Skript prüft den Mail-DNS
-derzeit gegen \cmd{-I}; eine eigene Option für die Mail-Adresse kommt mit diesem Schritt
-dazu.) Ohne eigenen Mailserver kann die Webseite über einen fremden Mailserver verschicken
+über den Web-Proxy geht das nicht. Üblich ist eine \textbf{zusätzliche öffentliche IPv4}
+(im Beispiel \cmd{198.51.100.25}). Auf dem Host:
+\begin{itemize}
+  \item \textbf{eingehend} (DNAT) die Ports 25, 465, 587, 993 und 4190 dieser Adresse an die
+        VM weiterleiten und in der Firewall des Hypervisors freigeben,
+  \item Port~80 dieser Adresse an den Proxy weiterleiten (der Eintrag in
+        \pfad{proxy-caddy.txt} reicht \cmd{mail.<domain>} per HTTP an die VM weiter) --
+        darüber holt certbot das Zertifikat des Mailservers,
+  \item \textbf{ausgehend} (SNAT) die Verbindungen der VM über diese Adresse schicken --
+        sonst passen PTR und SPF nicht, und Mails landen im Spam.
+\end{itemize}
+Dann Abschnitt~\ref{sec:mail} mit \cmd{-J}:
+\begin{befehl}
+./setup-server-fv-web.sh -f verein.env -M -P betreuung@example.org -J 198.51.100.25
+\end{befehl}
+\cmd{-J} wird gespeichert. \cmd{mail.<domain>} und der PTR zeigen auf die zusätzliche
+Adresse, \cmd{mta-sts.<domain>} und weitere Domains weiter auf die der Webseite (\cmd{-I});
+\cmd{sudo fv-mail dns} gibt beides richtig aus. Das Skript prüft auch, über welche Adresse
+die VM nach außen geht, und warnt, wenn das SNAT fehlt.
+
+Ohne eigenen Mailserver kann die Webseite über einen fremden Mailserver verschicken
 (Abschnitt~\ref{sec:einstellungen}).
 \end{dshinweis}
 

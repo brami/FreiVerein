@@ -174,6 +174,21 @@ def test_proxy_modus_firewall_und_status():
     assert '[[ -n "$PUBLIC_IP" ]] && ip4="$PUBLIC_IP"' in MAIL
 
 
+def test_eigene_mail_adresse_hinter_nat():
+    """-J: Mail über eine eigene öffentliche IPv4, Webseite (mta-sts., weitere Domains)
+    über -I; Prüfung der ausgehenden Adresse (SNAT) hinter NAT."""
+    assert '[[ -n "$MAIL_IP" ]] && ip4="$MAIL_IP"' in MAIL
+    assert MAIL.index('webip="$ip4"') < MAIL.index('[[ -n "$MAIL_IP" ]] && ip4="$MAIL_IP"')
+    assert 'set_kv "$MENV" WEB_IPV4 "$webip"' in MAIL
+    assert 'dns_a A "mta-sts.$MAIL_DOMAIN" | grep -qx "$webip"' in MAIL
+    assert "myip.opendns.com" in MAIL and "SNAT" in MAIL
+    fvmail = _heredoc(REMOTE, "FVMAIL")
+    assert 'web="$(getkv WEB_IPV4)"; web="${web:-$ip4}"' in fvmail
+    assert "mta-sts.$DOMAIN.            A      $web" in fvmail
+    assert "$z.          A      $web" in fvmail
+    assert "$HOST.                      A      $ip4" in fvmail
+
+
 # ------------------------------------------------------------- Mailserver (-M)
 
 def _heredoc(text, marke):
@@ -325,9 +340,12 @@ def test_einstellungsdatei_merkt_sich_optionen(tmp_path):
     _aufruf(tmp_path, "-f", str(datei), "-A", "noch.example")
     assert _werte(datei)["ZUSATZ_DOMAINS"] == f"{PUNY} kurz.example noch.example"
     # Proxy-Modus wird gespeichert, ungültige Adressen abgelehnt
-    _aufruf(tmp_path, "-f", str(datei), "-x", "10.10.2.10", "-I", "5.9.152.26")
+    _aufruf(tmp_path, "-f", str(datei), "-x", "10.10.2.10", "-I", "5.9.152.26", "-J", "198.51.100.25")
     w = _werte(datei)
     assert w["WEB_PROXY"] == "10.10.2.10" and w["PUBLIC_IP"] == "5.9.152.26"
+    assert w["MAIL_IP"] == "198.51.100.25"
+    r = _aufruf(tmp_path, "-f", str(datei), "-J", "mail.example")
+    assert r.returncode == 2 and "MAIL_IP muss eine IPv4-Adresse sein" in r.stderr
     r = _aufruf(tmp_path, "-f", str(datei), "-x", "proxy.example")
     assert r.returncode == 2 and "WEB_PROXY muss eine IPv4-Adresse sein" in r.stderr
     r = _aufruf(tmp_path, "-f", str(datei), "-A", "verein.example")
