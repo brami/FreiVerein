@@ -629,6 +629,20 @@ phase_base() {
     log "Hostname gesetzt: $NEW_HOSTNAME"
   fi
 
+  step "Auslagerungsspeicher (Swap)"
+  # Reserve für Lastspitzen und für VMs mit Ballooning (der Host holt ungenutzten RAM zurück).
+  # Vorhandenen Swap (Partition, Datei des Anbieters) nicht anfassen.
+  if [[ -n "$(swapon --noheadings 2>/dev/null)" ]]; then
+    log "Swap vorhanden: $(swapon --noheadings --show=NAME,SIZE | tr -s ' ' | paste -sd ', ')"
+  else
+    fallocate -l 1G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+    chmod 600 /swapfile; mkswap -q /swapfile; swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    log "Swap-Datei /swapfile (1 GB) angelegt."
+  fi
+  echo 'vm.swappiness = 10' > /etc/sysctl.d/90-fv-web-swap.conf
+  sysctl -q -p /etc/sysctl.d/90-fv-web-swap.conf
+
   step "Automatische Sicherheitsupdates"
   cat > /etc/apt/apt.conf.d/20auto-upgrades <<EOF
 APT::Periodic::Update-Package-Lists "1";

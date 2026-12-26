@@ -254,8 +254,9 @@ In den Beispielen: Server \cmd{203.0.113.10} (IPv6 \cmd{2001:db8::10}), Domain
 
 \begin{enumerate}
   \item \erledigt\textbf{vServer bestellen:} Debian~13, mit IPv4 (und möglichst IPv6).
-        Empfehlung: 2~CPU-Kerne, 4~GB Arbeitsspeicher (Mailserver mit Spamfilter
-        braucht etwa 1~GB), Platte 40~GB plus Platz für die Postfächer (bis 5~GB je
+        Empfehlung: 2~CPU-Kerne, 3~GB Arbeitsspeicher (Mailserver mit Spamfilter
+        braucht etwa 1~GB; das Skript legt zusätzlich 1~GB Swap an, falls keiner
+        vorhanden ist), Platte 40~GB plus Platz für die Postfächer (bis 5~GB je
         Postfach). Bei der Bestellung den eigenen \textbf{SSH-Schlüssel} für root
         hinterlegen.
   \item \erledigt\textbf{Beim Server-Anbieter} (Kundenmenü) schon jetzt:
@@ -413,7 +414,9 @@ HTTP an die VM weiter. Welcher Hypervisor und welcher Proxy das sind, spielt kei
 \begin{itemize}
   \item Debian~13, root-Anmeldung per SSH-Schlüssel (nur für die Einrichtung; danach sperrt
         das Skript root), ausgehender Internetzugang, feste interne Adresse.
-  \item Größe wie ein vServer (Phase~A): 2~Kerne, 4~GB Arbeitsspeicher, ab 40~GB Platte.
+  \item Größe wie ein vServer (Phase~A): 2~Kerne, 3~GB Arbeitsspeicher, ab 40~GB Platte.
+        Mit Ballooning (der Hypervisor holt ungenutzten Speicher zurück) genügen 1~GB als
+        Mindestwert; die Swap-Datei (1~GB) legt das Skript an.
   \item Vom Proxy erreichbar auf Port~80; von außen sonst nichts nötig. Die Firewall in der VM
         richtet das Skript selbst ein.
 \end{itemize}

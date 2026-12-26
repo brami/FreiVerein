@@ -400,3 +400,11 @@ def test_fv_web_status_eingerichtet(tmp_path):
         r = subprocess.run(["shellcheck", "-S", "warning", "-s", "bash", str(datei)],
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stdout
+
+
+def test_swap_nur_ohne_vorhandenen():
+    """Phase base legt 1 GB Swap an (Ballooning, Lastspitzen), lässt vorhandenen aber in Ruhe."""
+    basis = zwischen(REMOTE, "phase_base() {\n", 'step "Automatische Sicherheitsupdates"')
+    assert 'if [[ -n "$(swapon --noheadings 2>/dev/null)" ]]; then' in basis
+    assert "fallocate -l 1G /swapfile" in basis and "'/swapfile none swap sw 0 0'" in basis
+    assert "vm.swappiness = 10" in basis
