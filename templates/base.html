@@ -8,7 +8,7 @@
   <script src="{% static 'js/menue.js' %}" defer></script>
   {% block robots %}{% endblock %}
 </head>
-<body>
+<body class="breite-{{ fv_webseite.seitenbreite|default:'schmal' }}">
   <a class="skip" href="#inhalt">Direkt zum Inhalt</a>
   <header class="kopf">
     <div class="rahmen">
