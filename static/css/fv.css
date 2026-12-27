@@ -15,6 +15,10 @@ body {
   background: #fff;
 }
 a { color: var(--akzent); }
+/* Seitenbreite aus Verwaltung → Webseite */
+body.breite-mittel { --breite: 64rem; }
+body.breite-breit { --breite: 80rem; }
+body.breite-voll { --breite: none; }
 .rahmen { max-width: var(--breite); margin: 0 auto; padding: 0 1rem; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem; }
@@ -164,6 +168,11 @@ tr.gesperrt td:last-child { text-decoration: none; }
 /* Eingebettete Anhänge (HTML im Sandkasten, PDF, Bild) */
 .einbettung { margin: 1.5rem 0; }
 .einbettung figcaption { color: var(--grau); font-size: .88rem; margin-top: .3rem; }
+/* Eingebettete HTML-Seiten und PDF dürfen breiter sein als der Text: bis 90rem,
+   mittig, nie schmaler als die Textspalte und nie breiter als das Fenster. */
+.einbettung-html, .einbettung-pdf {
+  margin-inline: calc(50% - max(50%, min(45rem, 50vw - 1rem)));
+}
 .einbettung-html iframe { display: block; width: 100%; height: 80vh; border: 1px solid var(--linie); background: #fff; }
 .einbettung-bild img { display: block; width: 100%; height: auto; }
 .pdf-ansicht { border: 1px solid var(--linie); padding: .5rem; min-height: 8rem; color: var(--grau); }

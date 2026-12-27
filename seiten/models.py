@@ -117,6 +117,17 @@ class Webseite(models.Model):
         help_text="Kopfzeile, Fenstertitel, Betreff der E-Mails, Eintrag in der Authenticator-App.",
     )
     slogan = models.CharField(max_length=200, blank=True, help_text="Unter dem Namen in der Kopfzeile.")
+    SEITENBREITEN = [
+        ("schmal", "Schmal (ca. 830 px, am besten lesbar)"),
+        ("mittel", "Mittel (ca. 1020 px)"),
+        ("breit", "Breit (ca. 1280 px)"),
+        ("voll", "Volle Fensterbreite"),
+    ]
+    seitenbreite = models.CharField(
+        "Seitenbreite", max_length=10, choices=SEITENBREITEN, default="schmal",
+        help_text="Größte Breite von Kopfzeile und Inhalt. Eingebettete HTML-Seiten und PDF "
+                  "nutzen auf großen Bildschirmen ohnehin mehr Platz als der Text.",
+    )
     inhaber = models.CharField(
         "Inhaber", max_length=200, blank=True,
         help_text="Vollständiger Name für die Fußzeile (© …), z. B. mit „e. V.“. Leer = Name.",

@@ -87,7 +87,7 @@ def test_einstellungen_nur_fuer_administratoren(client):
     assert r.status_code == 302 and r["Location"].endswith("/seiten/webseite/1/change/")
     r = client.post(reverse("admin:seiten_webseite_change", args=[1]), {
         "name": "Neu", "slogan": "", "inhaber": "", "ansprechpartner": "uns",
-        "unterschrift": "Wir"})
+        "unterschrift": "Wir", "seitenbreite": "schmal"})
     assert r.status_code == 302 and Webseite.aktuell().name == "Neu"
     assert client.get(reverse("admin:seiten_webseite_add")).status_code == 403
 

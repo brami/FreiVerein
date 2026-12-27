@@ -191,3 +191,23 @@ def test_pdfjs_mitgeliefert():
         assert (basis / datei).exists(), datei
     js = (Path(settings.BASE_DIR) / "static" / "js" / "pdf-ansicht.mjs").read_text()
     assert '"../vendor/pdfjs/pdf.min.mjs"' in js and "enableScripting: false" in js
+
+
+# ------------------------------------------------------------ Seitenbreite
+def test_seitenbreite_als_klasse_im_body(client, db):
+    from seiten.models import Webseite
+
+    assert 'class="breite-schmal"' in client.get("/").content.decode()
+    w = Webseite.aktuell()
+    w.seitenbreite = "breit"
+    w.save()
+    assert 'class="breite-breit"' in client.get("/").content.decode()
+
+
+def test_seitenbreite_css_vorhanden():
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parent.parent / "static/css/fv.css").read_text()
+    for klasse in ("breite-mittel", "breite-breit", "breite-voll"):
+        assert f"body.{klasse}" in css
+    assert ".einbettung-html, .einbettung-pdf" in css
