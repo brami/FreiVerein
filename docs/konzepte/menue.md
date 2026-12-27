@@ -16,7 +16,8 @@ und Links in der Fußzeile. Menüpunkte zu Seiten sieht nur, wer die Seite lesen
 
 ## Datenmodell `Menuepunkt`
 
-`ort` (kopf/fuss), `beschriftung` (40), `seite` (FK, PROTECT) *oder* `adresse` (`/…` oder
+`ort` (kopf/fuss; seit FV-5 auch rechts – „Kopfzeile rechts“ – und links – Seitenleiste,
+siehe [`firmenseite.md`](firmenseite.md)), `beschriftung` (40), `seite` (FK, PROTECT) *oder* `adresse` (`/…` oder
 `http(s)://…`), `obermenue` (FK auf sich selbst, nur Kopfzeile, eine Ebene), `reihenfolge`,
 `stufe` (nur für Adressen: sichtbar ab), `neues_fenster`, `aktiv`. Ein Punkt der Kopfzeile ohne
 Ziel ist ein reines Obermenü. Prüfungen in `Menuepunkt.clean()`.

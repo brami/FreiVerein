@@ -338,21 +338,33 @@ nicht mehr zu sehen sein, stellen Sie stattdessen \emph{Sichtbar für} auf
 % ------------------------------------------------------------------
 \section{Das Menü}\label{sec:menue}
 
-Die Webseite hat zwei Menüs, die Sie selbst pflegen: das \textbf{Hauptmenü} unter dem
-Namen der Webseite (mit Untermenüs) und eine Reihe von Links in der \textbf{Fußzeile}
-(neben Impressum und Datenschutz). Beide finden Sie in der \emph{Verwaltung} unter
-\emph{Menü}.
+Die Menüs pflegen Sie selbst, in der \emph{Verwaltung} unter \emph{Menü}. Jeder
+Menüpunkt gehört zu einem von vier Orten:
+
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=0.2\baselineskip]
+  \item[Kopfzeile] das \textbf{Hauptmenü} unter dem Namen der Webseite, mit Untermenüs.
+  \item[Kopfzeile rechts] kleine Links oben rechts neben \emph{Anmelden}, z.\,B.\
+    \emph{Kundenbereich}.
+  \item[Seitenleiste] ein Menü \textbf{links} neben dem Inhalt. Ein Obermenü ohne eigenes
+    Ziel erscheint dort als Kasten mit Überschrift, darunter seine Unterpunkte; so lassen
+    sich mehrere Blöcke untereinander stellen.
+  \item[Fußzeile] Links neben Impressum und Datenschutz.
+\end{description}
+
+Leere Orte werden nicht angezeigt: Ohne Punkte für die Seitenleiste gibt es keine
+Seitenleiste.
 
 \subsection*{Menüpunkt anlegen}
 
 \knopf{Menüpunkt hinzufügen}:
 
 \begin{description}[style=nextline,leftmargin=0pt,itemsep=0.4\baselineskip]
-  \item[Menü] \emph{Kopfzeile} (Hauptmenü) oder \emph{Fußzeile}.
+  \item[Menü] einer der vier Orte (siehe oben). Unterpunkte stehen immer beim Ort
+    ihres Obermenüs.
   \item[Beschriftung] kurz halten, z.\,B.\ \emph{Verein}, \emph{Termine}, \emph{Kontakt}.
   \item[Obermenü] leer lassen für einen Punkt der obersten Ebene. Für einen Unterpunkt das
     Obermenü wählen, z.\,B.\ \emph{Verein} $\rightarrow$ \emph{Vorstand}. Es gibt nur eine
-    Unterebene; die Fußzeile hat keine Unterpunkte.
+    Unterebene, und nur in der Kopfzeile und der Seitenleiste.
   \item[Reihenfolge] kleinere Zahlen stehen weiter vorn (z.\,B.\ 10, 20, 30 -- dann passt
     später etwas dazwischen). In der Liste können Sie die Zahlen direkt ändern.
   \item[Seite] Ziel ist eine Seite der Webseite. Tippen Sie einen Teil des Titels ein und
@@ -365,7 +377,9 @@ Namen der Webseite (mit Untermenüs) und eine Reihe von Links in der \textbf{Fu�
 \end{description}
 
 Ein Punkt im Hauptmenü \emph{ohne} Seite und Adresse ist ein reines Obermenü: Ein Klick
-klappt nur seine Unterpunkte auf.
+klappt nur seine Unterpunkte auf. In der Seitenleiste wird er zum Kasten mit Überschrift.
+Ein Obermenü \emph{mit} Ziel zeigt seine Unterpunkte in der Seitenleiste nur, solange man
+sich in diesem Bereich befindet.
 
 \subsection*{Wer sieht welchen Menüpunkt?}
 

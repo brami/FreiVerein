@@ -19,6 +19,7 @@ class Eintrag:
         self.extern = bool(ziel) and punkt.extern
         self.neues_fenster = punkt.neues_fenster
         self.unterpunkte = []
+        self.kasten = False                 # Seitenleiste: Obermenü ohne Ziel als Kasten
         self.aktuell = False                # dieser Punkt oder einer seiner Unterpunkte
         self.selbst_aktuell = False         # genau dieser Punkt
         self._pfade = set()
@@ -36,7 +37,7 @@ class Eintrag:
 
 
 def menue(user, pfad="", startseite_id=None):
-    """{"kopf": [Eintrag …], "fuss": [Eintrag …]} mit dem, was diese Person sehen darf.
+    """{"kopf"|"rechts"|"links"|"fuss": [Eintrag …]} mit dem, was diese Person sehen darf.
     Ein Punkt zur Startseite (FV-4) zeigt auf „/“."""
     rang = rechte.stufe_von(user)
 
@@ -54,23 +55,24 @@ def menue(user, pfad="", startseite_id=None):
                   .order_by("reihenfolge", "pk"))
     kinder = {}
     for p in punkte:
-        if p.obermenue_id:
+        if p.obermenue_id and p.ort in Menuepunkt.MIT_UNTERPUNKTEN:
             z = ziel(p)
             if z:
                 kinder.setdefault(p.obermenue_id, []).append(Eintrag(p, z))
 
-    ergebnis = {Menuepunkt.KOPF: [], Menuepunkt.FUSS: []}
+    ergebnis = {ort: [] for ort, _ in Menuepunkt.ORTE}
     for p in punkte:
         if p.obermenue_id:
             continue
         z = ziel(p)
-        unter = kinder.get(p.pk, []) if p.ort == Menuepunkt.KOPF else []
+        unter = kinder.get(p.pk, []) if p.ort in Menuepunkt.MIT_UNTERPUNKTEN else []
         if z is False and not unter:
             continue                         # nicht lesbar, nichts darunter
         if not z and not unter:
             continue                         # leeres Obermenü
         e = Eintrag(p, z or None)
         e.unterpunkte = unter
+        e.kasten = bool(unter) and not p.seite_id and not p.adresse
         e.markiere(pfad)
         ergebnis[p.ort].append(e)
-    return {"kopf": ergebnis[Menuepunkt.KOPF], "fuss": ergebnis[Menuepunkt.FUSS]}
+    return ergebnis

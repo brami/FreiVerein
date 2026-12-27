@@ -65,6 +65,7 @@ urlpatterns = [
     path("health", views.health, name="health"),
     path("health/", views.health),
     path("ueber/", views.ueber, name="ueber"),
+    path("ueber/bild/<slug:art>/<str:name>", views.webseite_bild, name="webseite_bild"),
     path("ueber/lizenz.txt", views.lizenztext, name="lizenz_programm"),
     path("ueber/lizenz-dokumentation.txt", views.lizenztext, {"teil": "doku"}, name="lizenz_doku"),
     path(ADMIN_PFAD, admin.site.urls),

@@ -178,9 +178,11 @@ def test_fuss_ohne_unterpunkte(seiten):
     fuss = Menuepunkt.objects.create(beschriftung="F", ort=Menuepunkt.FUSS, adresse="/")
     with pytest.raises(ValidationError):
         Menuepunkt(beschriftung="U", adresse="/", obermenue=fuss).full_clean()
-    with pytest.raises(ValidationError):
-        Menuepunkt(beschriftung="U", ort=Menuepunkt.FUSS, adresse="/",
-                   obermenue=Menuepunkt.objects.create(beschriftung="K")).full_clean()
+    # Unterpunkte übernehmen den Ort ihres Obermenüs (FV-5)
+    u = Menuepunkt(beschriftung="U", ort=Menuepunkt.FUSS, adresse="/",
+                   obermenue=Menuepunkt.objects.create(beschriftung="K"))
+    u.full_clean()
+    assert u.ort == Menuepunkt.KOPF
 
 
 def test_gueltige_adressen():
