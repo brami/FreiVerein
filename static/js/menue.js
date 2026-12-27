@@ -1,6 +1,6 @@
 // Menüs (FV-2, FV-5): auf schmalen Bildschirmen liegen Hauptmenü und Seitenleiste
-// hinter einem Knopf; Unterpunkte (<details>) der Kopfzeile schließen sich gegenseitig
-// und bei Klick daneben. Ohne JavaScript ist alles ausgeklappt.
+// hinter einem Knopf; Unterpunkte der Kopfzeile und das Konto-Menü (<details>) schließen
+// sich gegenseitig und bei Klick daneben oder Esc. Ohne JavaScript per Klick bedienbar.
 (function () {
   "use strict";
   ["menue", "seitenmenue"].forEach(function (id) {
@@ -17,16 +17,17 @@
     });
   });
 
-  var kopf = document.getElementById("menue");
-  if (!kopf) { return; }
-  var details = Array.prototype.slice.call(kopf.querySelectorAll("details"));
+  // aufklappbare Teile: Untermenüs der Kopfzeile und das Konto-Menü
+  var details = Array.prototype.slice.call(
+    document.querySelectorAll("#menue details, details.konto-menue"));
+  if (!details.length) { return; }
   details.forEach(function (d) {
     d.addEventListener("toggle", function () {
       if (d.open) { details.forEach(function (x) { if (x !== d) { x.open = false; } }); }
     });
   });
   document.addEventListener("click", function (e) {
-    if (!kopf.contains(e.target)) { details.forEach(function (d) { d.open = false; }); }
+    details.forEach(function (d) { if (!d.contains(e.target)) { d.open = false; } });
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {

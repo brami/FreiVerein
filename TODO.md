@@ -30,4 +30,6 @@ Nummern werden nicht neu vergeben.
 - [x] **FV-5** Vier Orte für Menüpunkte (Kopfzeile, Kopfzeile rechts, Seitenleiste mit Kästen,
   Fußzeile), Logo und Kopfbild, Name als Text abschaltbar, Überschriften in der Akzentfarbe –
   27.12.2026, #51
-  - Offen daraus: Darstellung im Browser auf der Testinstallation prüfen (hier kein Browser)
+  - Feinschliff #52 (Slogan bricht um, Einzelpunkte der Seitenleiste mit Hintergrund), Konto-Menü
+    oben rechts aufklappbar (Name ▾: Konto, Newsletter, Mail, Verwaltung, Abmelden)
+  - Offen daraus: Bildschirmfotos der Kopfzeile in beiden Anleitungen (`04b`, `v03b`) erneuern

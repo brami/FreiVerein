@@ -217,3 +217,25 @@ def test_kopf_und_seitenleiste_zugleich(client, seiten):
     h = html(client)
     assert 'aria-label="Hauptmenü"' in h and 'aria-label="Seitenmenü"' in h
     assert ">Seitenmenü</button>" in h
+
+
+def test_konto_menue_aufklappbar(client):
+    u = User.objects.create_user("v", "v@example.org", "pw", first_name="Vera", last_name="Vorstand")
+    u.groups.add(Group.objects.get(name="Vorstand"))
+    client.force_login(u)
+    h = html(client)
+    assert '<details class="konto-menue">' in h and "<summary>Vera Vorstand</summary>" in h
+    for ziel in (reverse("konto"), reverse("newsletter_uebersicht"), reverse("mail_uebersicht"),
+                 reverse("admin:index"), reverse("account_logout")):
+        assert ziel in h
+    client.logout()
+    h = html(client)
+    assert "konto-menue" not in h and ">Anmelden</a>" in h
+
+
+def test_konto_menue_ohne_bearbeitungsrecht(client):
+    u = User.objects.create_user("m", "m@example.org", "pw")
+    u.groups.add(Group.objects.get(name="Mitglieder"))
+    client.force_login(u)
+    h = html(client)
+    assert "<summary>m</summary>" in h and reverse("admin:index") not in h

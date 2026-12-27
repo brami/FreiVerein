@@ -38,6 +38,18 @@ body.breite-voll { --breite: none; }
 .marke .slogan { display: block; color: var(--grau); font-size: .95rem; }
 .konto { display: flex; gap: 1rem; align-items: center; font-size: .95rem; }
 .konto form { margin: 0; }
+/* Konto-Menü: Name mit ▾, darunter Konto, Newsletter, Mail, Verwaltung, Abmelden */
+.konto-menue { position: relative; }
+.konto-menue summary { list-style: none; cursor: pointer; color: var(--akzent); text-decoration: underline; }
+.konto-menue summary::-webkit-details-marker { display: none; }
+.konto-menue summary::after { content: " ▾"; text-decoration: none; display: inline-block; }
+.konto-menue ul { list-style: none; margin: 0; padding: .3rem 0; position: absolute; right: 0; top: 100%;
+                  z-index: 20; min-width: 11rem; background: #fff; border: 1px solid var(--linie);
+                  box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.konto-menue li a, .konto-menue li button.link { display: block; width: 100%; text-align: left;
+                  padding: .35rem .9rem; color: var(--text); text-decoration: none; white-space: nowrap; }
+.konto-menue li a:hover, .konto-menue li button.link:hover { color: var(--akzent); background: var(--hell); }
+.konto-menue li + li:last-child { border-top: 1px solid var(--linie); margin-top: .2rem; padding-top: .2rem; }
 /* Kopfzeile mit Logo, Kopfbild und Links rechts (FV-5) */
 .kopf .kopfzeile { flex-wrap: nowrap; }
 .marke { display: flex; align-items: center; gap: .8rem; flex: 0 1 auto; min-width: 0; }

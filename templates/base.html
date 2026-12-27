@@ -29,11 +29,20 @@
       {% endif %}{% endwith %}
       <nav class="konto" aria-label="Benutzerkonto">
         {% if user.is_authenticated %}
-          <a href="{% url 'konto' %}">{{ user.get_full_name|default:user.username }}</a>
-          {% if fv_darf_bearbeiten %}<a href="{% url 'newsletter_uebersicht' %}">Newsletter</a> <a href="{% url 'mail_uebersicht' %}">Mail</a> <a href="{% url 'admin:index' %}">Verwaltung</a>{% endif %}
-          <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}
-            <button type="submit" class="link">Abmelden</button>
-          </form>
+          <details class="konto-menue">
+            <summary>{{ user.get_full_name|default:user.username }}</summary>
+            <ul>
+              <li><a href="{% url 'konto' %}">Mein Konto</a></li>
+              {% if fv_darf_bearbeiten %}
+                <li><a href="{% url 'newsletter_uebersicht' %}">Newsletter</a></li>
+                <li><a href="{% url 'mail_uebersicht' %}">Mail</a></li>
+                <li><a href="{% url 'admin:index' %}">Verwaltung</a></li>
+              {% endif %}
+              <li><form method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+                <button type="submit" class="link">Abmelden</button>
+              </form></li>
+            </ul>
+          </details>
         {% else %}
           <a href="{% url 'account_login' %}">Anmelden</a>
         {% endif %}
