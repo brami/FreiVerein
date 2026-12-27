@@ -11,6 +11,21 @@
       <a href="{% url 'aktuelles' %}">Aktuelles</a>
       · <a class="knopf" href="{% url 'seite_neu' %}">+ Neue Seite</a></p>
   {% endif %}
+  {% if brotkrumen or stand_zeigen %}
+    <div class="pfadzeile">
+      {% if brotkrumen %}
+        <nav aria-label="Brotkrumen">
+          <ol>
+            <li><a href="{% url 'startseite' %}">{{ fv_webseite.name }}</a></li>
+            {% for text, ziel in brotkrumen %}
+              <li>{% if forloop.last %}<span aria-current="page">{{ text }}</span>{% elif ziel %}<a href="{{ ziel }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</li>
+            {% endfor %}
+          </ol>
+        </nav>
+      {% endif %}
+      {% if stand_zeigen %}<span class="stand">Stand: <time datetime="{{ seite.geaendert|date:'Y-m-d' }}">{{ seite.geaendert|date:"d.m.Y" }}</time></span>{% endif %}
+    </div>
+  {% endif %}
   <article class="seite">
     <p class="meta">
       <time datetime="{{ seite.datum|date:'Y-m-d' }}">{{ seite.datum|date:"j. F Y" }}</time>

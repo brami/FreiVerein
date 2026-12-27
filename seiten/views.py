@@ -59,15 +59,22 @@ def _seiten():
 def _seite_zeigen(request, s, startseite_id=None):
     if not rechte.darf_lesen(request.user, s):
         return _verweigert(request)
+    w = webseite()
     if startseite_id is None:
-        startseite_id = webseite().startseite_id
+        startseite_id = w.startseite_id
     ist_startseite = s.pk == startseite_id
     rechte.anhaenge_zuordnen(request.user, [s])
+    pfad = None
+    if w.brotkrumen and not ist_startseite:
+        from .menue import brotkrumen, fuer_anfrage
+        pfad = brotkrumen(fuer_anfrage(request, startseite_id), s.titel, mit_aktuelles=bool(startseite_id))
     return render(request, "seiten/seite.html", {
         "seite": s,
         "anhaenge": s.sichtbare_anhaenge(),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),
         "ist_startseite": ist_startseite,
+        "brotkrumen": pfad,
+        "stand_zeigen": w.stand_zeigen,
         # /seite/12/, /kurzadresse (und bei der Startseite „/“) zeigen dasselbe – Suchmaschinen
         # nehmen die Kurzadresse bzw. „/“
         "kanonisch": settings.FV_BASIS_URL + ("/" if ist_startseite else s.get_absolute_url()),

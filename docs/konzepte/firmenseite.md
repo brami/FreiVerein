@@ -33,7 +33,11 @@ Startseite („Willkommen / Wer? / Was?“), Kundenbereich, Suche, Brotkrumen un
    Akzentfarbe“ als Schalter. Auf dem Telefon liegen Hauptmenü und Seitenleiste hinter je einem
    Knopf, das Kopfbild ist ausgeblendet.
 3. **FV-6 Suche** – nur lesbare Seiten, Ausschnitte; zunächst einfache Suche, später PostgreSQL-Volltext.
-4. **FV-7 Brotkrumen und Datum** – aus dem Menü abgeleitet, Datum der letzten Änderung; abschaltbar.
+4. **FV-7 Brotkrumen und Datum** – umgesetzt: Schalter „Brotkrumen zeigen“ und „Stand der letzten
+   Änderung zeigen“ (Standard aus). Der Pfad kommt aus dem schon geladenen Menü (eine Abfrage je
+   Anfrage, `menue.fuer_anfrage`): erster Treffer in Seitenleiste, Kopfzeile, Kopfzeile rechts,
+   Fußzeile; Kasten-Überschriften ohne Link; außerhalb des Menüs „Aktuelles“ (bei fester
+   Startseite) und der Titel; keine Brotkrumen auf der Startseite.
 
 Alle Einstellungen sind so gewählt, dass bestehende Installationen (Vereine) ohne Änderung
 gleich aussehen.

@@ -165,6 +165,14 @@ class Webseite(models.Model):
         "Überschriften in der Akzentfarbe", default=False,
         help_text="Überschriften im Inhalt in der Farbe des Farbschemas statt schwarz.",
     )
+    brotkrumen = models.BooleanField(
+        "Brotkrumen zeigen", default=False,
+        help_text="Über dem Titel einer Seite ihren Platz im Menü zeigen, z. B. „Name › Obermenü › Seite“.",
+    )
+    stand_zeigen = models.BooleanField(
+        "Stand der letzten Änderung zeigen", default=False,
+        help_text="Rechts über dem Titel „Stand: <Datum der letzten Änderung>“.",
+    )
     inhaber = models.CharField(
         "Inhaber", max_length=200, blank=True,
         help_text="Vollständiger Name für die Fußzeile (© …), z. B. mit „e. V.“. Leer = Name.",
