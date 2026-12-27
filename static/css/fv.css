@@ -40,7 +40,8 @@ body.breite-voll { --breite: none; }
 .konto form { margin: 0; }
 /* Kopfzeile mit Logo, Kopfbild und Links rechts (FV-5) */
 .kopf .kopfzeile { flex-wrap: nowrap; }
-.marke { display: flex; align-items: center; gap: .8rem; flex: none; }
+.marke { display: flex; align-items: center; gap: .8rem; flex: 0 1 auto; min-width: 0; }
+.marke-text { min-width: 0; max-width: 42rem; }   /* langer Slogan bricht um statt die Zeile zu füllen */
 .marke .logo { display: block; max-height: 4rem; max-width: 14rem; width: auto; height: auto; }
 .kopfbild { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; }
 .kopfbild img { display: block; width: 100%; max-height: 5rem; object-fit: cover; object-position: left center; }
@@ -58,12 +59,15 @@ body.breite-voll { --breite: none; }
 .mit-seitenleiste > main { min-width: 0; }
 .seitenleiste { padding-top: 1.5rem; font-size: .95rem; }
 .menue-links ul { list-style: none; margin: 0; padding: 0; }
-.menue-links > ul > li { margin-bottom: .2rem; }
-.menue-links a, .menue-links .ohne-link { display: block; padding: .2rem .5rem; color: var(--text); text-decoration: none; }
+.menue-links > ul > li { margin: .6rem 0 .8rem; background: var(--hell); padding: .3rem 0; }
+/* einzelne Punkte direkt untereinander bilden einen gemeinsamen Block */
+.menue-links > ul > li:not(.kasten):has(+ li:not(.kasten)) { margin-bottom: 0; padding-bottom: 0; }
+.menue-links > ul > li:not(.kasten) + li:not(.kasten) { margin-top: 0; padding-top: 0; }
+.menue-links a, .menue-links .ohne-link { display: block; padding: .2rem .7rem; color: var(--text); text-decoration: none; }
 .menue-links a:hover, .menue-links a[aria-current="page"] { color: var(--akzent); }
-.menue-links a[aria-current="page"] { font-weight: 600; background: var(--hell); }
+.menue-links a[aria-current="page"] { font-weight: 600; background: #fff; }
 .menue-links li li a { padding-left: 1.3rem; }
-.menue-links .kasten { margin: .6rem 0 .8rem; background: var(--hell); padding-bottom: .3rem; }
+.menue-links .kasten { padding-top: 0; }
 .menue-links .kasten li a { padding-left: .7rem; }
 .kasten-titel { display: block; background: var(--akzent); color: #fff; font-weight: 700;
                 text-align: center; padding: .35rem .5rem; margin-bottom: .3rem; }
