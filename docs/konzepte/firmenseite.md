@@ -1,0 +1,36 @@
+# Firmenseite mit FreiVerein (FV-4 bis FV-7)
+
+Stand: 27.12.2026. Ziel: Eine klassische Firmen- oder Vereinsseite wie die frühere Wiki-Seite
+von deb-support mit FreiVerein darstellen – Logo und Bildband oben, Menü links, feste
+Startseite („Willkommen / Wer? / Was?“), Kundenbereich, Suche, Brotkrumen und Datum.
+
+## Was es schon gibt
+
+| Element | Umsetzung |
+|---|---|
+| Akzentfarbe, volle Breite | Farbschema und Seitenbreite in den Einstellungen (#45, #48) |
+| Menüpunkte (Embedded Systeme, Schulungen, …) | Menü (FV-2), Links über Kurzadressen (FV-1) |
+| Kundenbereich | eigene Stufe, z. B. „Kunden“; Seiten und Menüpunkte erst nach Anmeldung sichtbar |
+| externe Links (RequestTracker) | Menüpunkt mit Adresse und „neues Fenster“ |
+| alte Adressen (`/bin/view/…`) | Weiterleitungen (FV-1), CSV-Import |
+
+## Neu
+
+1. **FV-4 Feste Startseite** – umgesetzt: Einstellung `Webseite.startseite` (öffentlich, ohne
+   Kreis, `PROTECT`). `/` zeigt diese Seite (canonical `/`), die Beiträge stehen unter
+   `/aktuelles/` (ohne Einstellung leitet `/aktuelles/` auf `/`). Bearbeitende sehen auf der
+   Startseite einen Hinweis mit „+ Neue Seite“ und Link zu den Beiträgen; Löschen ist gesperrt.
+   Ist die Seite nicht (mehr) lesbar, zeigt `/` die Beiträge. Ein Menüpunkt zur Startseite zeigt
+   auf `/`. Eine vorhandene Kurzadresse `aktuelles` benennt die Migration um.
+2. **FV-5 Menü links und Kopfbild** – Einstellung Menü oben/links; Logo und Kopfbild; Name als Text
+   abschaltbar; optional Überschriften in der Akzentfarbe; dritter Ort „Kopfzeile rechts“.
+3. **FV-6 Suche** – nur lesbare Seiten, Ausschnitte; zunächst einfache Suche, später PostgreSQL-Volltext.
+4. **FV-7 Brotkrumen und Datum** – aus dem Menü abgeleitet, Datum der letzten Änderung; abschaltbar.
+
+Alle Einstellungen sind so gewählt, dass bestehende Installationen (Vereine) ohne Änderung
+gleich aussehen.
+
+## Betrieb
+
+deb-support als weitere Installation auf prox01 (`FV_INSTANZEN`, z. B. `223 debsupport …`),
+zuerst unter Testnamen; Mail über einen fremden SMTP-Zugang, solange die Firmen-Mail woanders liegt.

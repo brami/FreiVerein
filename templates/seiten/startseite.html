@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
+{% block titel %}{% if aktuelles %}Aktuelles – {% endif %}{{ fv_webseite.name }}{% endblock %}
+
 {% block inhalt %}
+  {% if aktuelles %}<h1>Aktuelles</h1>{% endif %}
   {% if darf_bearbeiten %}<p class="aktionen oben"><a class="knopf" href="{% url 'seite_neu' %}">+ Neue Seite</a></p>{% endif %}
   {% for s in seiten %}
     <article class="vorschau{% if s.titelbild %} mit-bild{% endif %}{% if s.angeheftet %} angeheftet{% endif %}">

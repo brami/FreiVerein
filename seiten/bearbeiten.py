@@ -21,7 +21,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import rechte
 from .forms import AnhangFormSet, NeueAnhaengeForm, SeiteForm
-from .models import Seite, Stufe
+from .models import Seite, Stufe, Webseite
 from .stufen import OEFFENTLICH
 
 # Der Editor setzt Stilangaben direkt an seinen Bedienelementen. Das wird nur auf
@@ -83,16 +83,19 @@ def seite_bearbeiten(request, pk=None):
 def seite_loeschen(request, pk):
     seite = get_object_or_404(Seite, pk=pk)
     im_menue = list(seite.menuepunkte.select_related("obermenue"))
+    ist_startseite = Webseite.aktuell().startseite_id == seite.pk
     if request.method == "POST":
-        if im_menue:
-            # Seiten im Menü sind geschützt (on_delete=PROTECT) – erst den Menüpunkt entfernen
-            messages.error(request, f"Die Seite „{seite.titel}“ steht im Menü und kann nicht gelöscht werden.")
+        if im_menue or ist_startseite:
+            # Seiten im Menü und die Startseite sind geschützt (on_delete=PROTECT)
+            grund = "ist die Startseite" if ist_startseite else "steht im Menü"
+            messages.error(request, f"Die Seite „{seite.titel}“ {grund} und kann nicht gelöscht werden.")
             return redirect("seite_loeschen", pk=seite.pk)
         titel = seite.titel
         seite.delete()
         messages.success(request, f"Die Seite „{titel}“ wurde gelöscht.")
         return redirect("startseite")
-    return render(request, "seiten/loeschen.html", {"seite": seite, "im_menue": im_menue})
+    return render(request, "seiten/loeschen.html",
+                  {"seite": seite, "im_menue": im_menue, "ist_startseite": ist_startseite})
 
 
 @nur_vorstand

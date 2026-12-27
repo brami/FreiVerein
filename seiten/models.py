@@ -163,6 +163,14 @@ class Webseite(models.Model):
                   "Adresse, z. B. die des Vorstands.",
     )
 
+    startseite = models.ForeignKey(
+        "Seite", verbose_name="Startseite", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="+",
+        limit_choices_to={"stufe__isnull": True, "kreis__isnull": True},
+        help_text="Öffentliche Seite, die unter „/“ erscheint (z. B. „Willkommen“). Leer: die Startseite "
+                  "zeigt die Beiträge. Mit Startseite stehen die Beiträge unter „/aktuelles/“ – dafür "
+                  "einen Menüpunkt anlegen. Diese Seite lässt sich nicht löschen.",
+    )
     impressum = models.ForeignKey(
         "Seite", verbose_name="Impressum", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="+",

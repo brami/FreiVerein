@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from . import kurzadressen, rechte
+from .konto import webseite
 from .models import Anhang, Seite, Webseite, Weiterleitung
 
 
@@ -23,29 +24,53 @@ def _verweigert(request):
 
 
 @require_GET
-def startseite(request):
+def _beitraege(request, aktuelles=False):
     seiten = (rechte.sichtbare_seiten(request.user).order_by("-angeheftet", "-datum", "-pk")
               .select_related("kreis").prefetch_related("anhaenge"))
     return render(request, "seiten/startseite.html", {
         "seiten": rechte.anhaenge_zuordnen(request.user, list(seiten)),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),
+        "aktuelles": aktuelles,
     })
+
+
+def startseite(request):
+    """„/“: die feste Startseite aus den Einstellungen (FV-4), sonst die Beiträge."""
+    w = webseite()
+    if w.startseite_id:
+        s = _seiten().filter(pk=w.startseite_id).first()
+        if s is not None and rechte.darf_lesen(request.user, s):
+            return _seite_zeigen(request, s, startseite_id=w.startseite_id)
+    return _beitraege(request)
+
+
+@require_GET
+def aktuelles(request):
+    """Beiträge, wenn „/“ eine feste Startseite zeigt; sonst ist „/“ selbst die Liste."""
+    if not webseite().startseite_id:
+        return redirect("startseite")
+    return _beitraege(request, aktuelles=True)
 
 
 def _seiten():
     return Seite.objects.select_related("kreis").prefetch_related("anhaenge__kreis")
 
 
-def _seite_zeigen(request, s):
+def _seite_zeigen(request, s, startseite_id=None):
     if not rechte.darf_lesen(request.user, s):
         return _verweigert(request)
+    if startseite_id is None:
+        startseite_id = webseite().startseite_id
+    ist_startseite = s.pk == startseite_id
     rechte.anhaenge_zuordnen(request.user, [s])
     return render(request, "seiten/seite.html", {
         "seite": s,
         "anhaenge": s.sichtbare_anhaenge(),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),
-        # /seite/12/ und /kurzadresse zeigen dasselbe – Suchmaschinen nehmen die Kurzadresse
-        "kanonisch": settings.FV_BASIS_URL + s.get_absolute_url(),
+        "ist_startseite": ist_startseite,
+        # /seite/12/, /kurzadresse (und bei der Startseite „/“) zeigen dasselbe – Suchmaschinen
+        # nehmen die Kurzadresse bzw. „/“
+        "kanonisch": settings.FV_BASIS_URL + ("/" if ist_startseite else s.get_absolute_url()),
     })
 
 
