@@ -26,7 +26,11 @@ body.farbe-anthrazit { --akzent: #374151; --hell: #f3f4f6; }
 body.breite-mittel { --breite: 64rem; }
 body.breite-breit { --breite: 80rem; }
 body.breite-voll { --breite: none; }
-.rahmen { max-width: var(--breite); margin: 0 auto; padding: 0 1rem; }
+.rahmen { max-width: var(--rahmen-breite, var(--breite)); margin: 0 auto; padding: 0 1rem; }
+/* Mit Seitenleiste behält der Text seine Breite; die Leiste (12.5rem + 2rem Abstand) kommt
+   links dazu – Kopf, Inhalt und Fuß werden gemeinsam breiter. */
+body.hat-seitenleiste { --rahmen-breite: calc(var(--breite) + 14.5rem); }
+body.hat-seitenleiste.breite-voll { --rahmen-breite: none; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem; }
 
@@ -259,6 +263,14 @@ tr.gesperrt td:last-child { text-decoration: none; }
    mittig, nie schmaler als die Textspalte und nie breiter als das Fenster. */
 .einbettung-html, .einbettung-pdf {
   margin-inline: calc(50% - max(50%, min(45rem, 50vw - 1rem)));
+}
+/* Mit Seitenleiste nur nach rechts breiter (bis zum Fensterrand, höchstens 40rem mehr),
+   damit nichts über die Leiste ragt. */
+body.hat-seitenleiste .einbettung-html, body.hat-seitenleiste .einbettung-pdf {
+  margin-inline: 0 max(-40rem, min(0rem, calc((var(--breite) + 14.5rem - 100vw) / 2)));
+}
+body.hat-seitenleiste.breite-voll .einbettung-html, body.hat-seitenleiste.breite-voll .einbettung-pdf {
+  margin-inline: 0;
 }
 .einbettung-html iframe { display: block; width: 100%; height: 80vh; border: 1px solid var(--linie); background: #fff; }
 .einbettung-bild img { display: block; width: 100%; height: auto; }
