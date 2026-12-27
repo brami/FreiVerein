@@ -231,3 +231,38 @@ def test_fassungszeit_in_ortszeit(client, vorstand, seite):
     client.force_login(vorstand)
     html = client.get(reverse("seite_fassung", args=[seite.pk, h.history_id])).content.decode()
     assert "16:57" in html and "15:57" not in html
+
+
+# ------------------------------------------------------------ Anheften
+def test_angeheftete_seite_steht_auf_startseite_oben(client, mitglied):
+    alt = Seite.objects.create(titel="Dauerhinweis", datum=date(2025, 1, 1), angeheftet=True)
+    Seite.objects.create(titel="Neuigkeit", datum=date(2026, 12, 1))
+    Seite.objects.create(titel="Ältere Neuigkeit", datum=date(2026, 6, 1))
+    html = client.get("/").content.decode()
+    assert html.index("Dauerhinweis") < html.index("Neuigkeit") < html.index("Ältere Neuigkeit")
+    assert html.count('class="marke-angeheftet"') == 1
+    assert "1. Januar 2025" in html  # echtes Datum bleibt
+    # mehrere angeheftete: neueste zuerst; sonstige Listen bleiben nach Datum
+    Seite.objects.create(titel="Zweiter Hinweis", datum=date(2025, 6, 1), angeheftet=True)
+    html = client.get("/").content.decode()
+    assert html.index("Zweiter Hinweis") < html.index("Dauerhinweis") < html.index("Neuigkeit")
+    assert list(Seite.objects.values_list("titel", flat=True))[0] == "Neuigkeit"
+
+
+def test_angeheftet_gilt_nur_fuer_berechtigte(client, mitglied):
+    Seite.objects.create(titel="Interner Hinweis", angeheftet=True, stufe=S(MITGLIEDER))
+    assert "Interner Hinweis" not in client.get("/").content.decode()
+    client.force_login(mitglied)
+    assert "Interner Hinweis" in client.get("/").content.decode()
+
+
+def test_anheften_im_formular(client, vorstand, seite):
+    client.force_login(vorstand)
+    assert "Auf der Startseite oben anheften" in client.get(
+        reverse("seite_bearbeiten", args=[seite.pk])).content.decode()
+    client.post(reverse("seite_bearbeiten", args=[seite.pk]), formdaten(angeheftet="on"))
+    seite.refresh_from_db()
+    assert seite.angeheftet
+    client.post(reverse("seite_bearbeiten", args=[seite.pk]), formdaten())
+    seite.refresh_from_db()
+    assert not seite.angeheftet

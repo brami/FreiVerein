@@ -71,6 +71,8 @@ main { padding-top: 1.5rem; padding-bottom: 3rem; }
 .vorschau h2 a { color: var(--text); text-decoration: none; }
 .meta { color: var(--grau); font-size: .9rem; margin: 0; display: flex; gap: .75rem; }
 .marke-stufe { border: 1px solid var(--linie); border-radius: 3px; padding: 0 .4rem; }
+.marke-angeheftet { background: var(--akzent); color: #fff; border-radius: 3px; padding: 0 .4rem; margin-right: .3rem; font-size: .85em; }
+.formular label.haken { display: inline; font-weight: normal; }
 .hinweis { color: var(--grau); font-size: .9rem; }
 .anhaenge { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--linie); }
 .aktionen { margin-top: 2rem; font-size: .95rem; }
