@@ -19,9 +19,9 @@ from simple_history.admin import SimpleHistoryAdmin
 from . import rechte
 from .konto import mails_werden_verschickt, sende_einladung
 from . import mail
-from .forms import KurzadresseFeld
-from .models import (AdressSperre, Alias, Anhang, Kreis, Menuepunkt, Profil, Seite, Stufe, Verteiler,
-                     Webseite, Weiterleitung)
+from .forms import KurzadresseFeld, nur_aktive_formulare
+from .models import (AdressSperre, Alias, Anhang, Antwort, Formular, Kreis, Menuepunkt, Profil, Seite, Stufe,
+                     Verteiler, Webseite, Weiterleitung)
 
 User = get_user_model()
 
@@ -59,6 +59,11 @@ class SeiteAdminForm(KurzadresseFeld, forms.ModelForm):
     class Meta:
         model = Seite
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "formular" in self.fields:
+            nur_aktive_formulare(self.fields["formular"], self.instance)
 
 
 @admin.register(Seite)
@@ -578,3 +583,153 @@ class KreisAdmin(NurVorstand, SimpleHistoryAdmin):
         if not teile:
             return "noch nirgends"
         return format_html_join(mark_safe("<br>"), "{}", ((t,) for t in teile))
+
+
+# ------------------------------------------------------------------ Formulare (FV-3)
+
+class FormularAdminForm(forms.ModelForm):
+    class Meta:
+        model = Formular
+        fields = "__all__"
+        widgets = {"aufbau": forms.Textarea(attrs={"rows": 24, "cols": 100, "class": "vLargeTextField",
+                                                   "style": "font-family: monospace"}),
+                   "empfaenger": forms.Textarea(attrs={"rows": 3})}
+
+
+@admin.register(Formular)
+class FormularAdmin(NurAdministrator, SimpleHistoryAdmin):
+    """Aufbau als JSON – nur für Administratoren. Antworten pflegt der Vorstand."""
+
+    form = FormularAdminForm
+    list_display = ("name", "aktiv", "seiten_anzeige", "antworten_anzahl", "loeschfrist_tage", "vorschau")
+    list_filter = ("aktiv",)
+    search_fields = ("name",)
+    fields = ("name", "aktiv", "einleitung", "aufbau", "empfaenger", "verteiler", "loeschfrist_tage")
+
+    def has_delete_permission(self, request, obj=None):
+        # Mit Antworten oder auf Seiten nicht löschbar (PROTECT) – stattdessen „Aktiv“ abschalten
+        return super().has_delete_permission(request, obj) and (
+            obj is None or not (obj.antworten.exists() or obj.seiten.exists()))
+
+    @admin.display(description="Seiten")
+    def seiten_anzeige(self, obj):
+        return format_html_join(", ", '<a href="{}">{}</a>',
+                                ((s.get_absolute_url(), s.titel) for s in obj.seiten.all())) or "–"
+
+    @admin.display(description="Antworten")
+    def antworten_anzahl(self, obj):
+        n = obj.antworten.count()
+        return format_html('<a href="../antwort/?formular__id__exact={}">{}</a>', obj.pk, n)
+
+    @admin.display(description="Vorschau")
+    def vorschau(self, obj):
+        from django.urls import reverse
+        return format_html('<a href="{}" target="_blank">ansehen</a>', reverse("formular_vorschau", args=[obj.pk]))
+
+
+class AntwortAdminForm(forms.ModelForm):
+    class Meta:
+        model = Antwort
+        fields = ("werte", "abgeschlossen")
+        widgets = {"werte": forms.Textarea(attrs={"rows": 12, "cols": 90, "style": "font-family: monospace"})}
+        help_texts = {"werte": "Korrekturen nur, wenn nötig – Schlüssel wie im Aufbau des Formulars. "
+                               "Jede Änderung steht im Verlauf."}
+
+
+@admin.register(Antwort)
+class AntwortAdmin(NurVorstand, SimpleHistoryAdmin):
+    form = AntwortAdminForm
+    list_display = ("nummer", "formular", "kurzfassung", "angelegt", "geaendert", "abgeschlossen", "mail")
+    list_filter = ("formular", "abgeschlossen", "benachrichtigt")
+    search_fields = ("nummer", "werte")
+    date_hierarchy = "angelegt"
+    readonly_fields = ("nummer", "formular", "seite", "person", "angelegt", "geaendert", "benachrichtigt",
+                       "angaben", "link", "loeschung")
+    fields = ("nummer", "formular", "seite", "person", "angelegt", "geaendert", "loeschung", "benachrichtigt",
+              "angaben", "abgeschlossen", "link", "werte")
+    actions = ["abschliessen", "wieder_oeffnen", "neuer_link"]
+    history_list_display = ("aenderungen",)
+
+    def has_add_permission(self, request, *args):
+        return False                    # Antworten entstehen nur über das Formular
+
+    @admin.display(description="Angaben (Anfang)")
+    def kurzfassung(self, obj):
+        from .formulare import zeilen
+        teile = [w for _, w in zeilen(obj.aufbau, obj.werte) if w and w != "–"][:3]
+        text = " · ".join(teile)
+        return text[:80] + ("…" if len(text) > 80 else "")
+
+    @admin.display(description="Mail", boolean=True, ordering="benachrichtigt")
+    def mail(self, obj):
+        return obj.benachrichtigt
+
+    @admin.display(description="Angaben")
+    def angaben(self, obj):
+        from .formulare import zeilen
+        return format_html('<table class="angaben">{}</table>', format_html_join(
+            "", '<tr><th style="text-align:left;padding-right:1em">{}</th><td style="white-space:pre-wrap">{}</td></tr>',
+            zeilen(obj.aufbau, obj.werte)))
+
+    @admin.display(description="Persönlicher Link")
+    def link(self, obj):
+        from django.conf import settings
+        url = settings.FV_BASIS_URL + obj.get_absolute_url()
+        return format_html('<a href="{0}" target="_blank" rel="noreferrer">{0}</a><br><small>Nur an die Person '
+                           'weitergeben, die das Formular ausgefüllt hat. „Neuen Link erzeugen“ macht den alten '
+                           'ungültig.</small>', url)
+
+    @admin.display(description="Wird gelöscht am")
+    def loeschung(self, obj):
+        from datetime import timedelta
+        from django.utils.formats import date_format
+        return date_format(obj.geaendert + timedelta(days=obj.formular.loeschfrist_tage), "j. F Y")
+
+    @admin.display(description="Änderungen")
+    def aenderungen(self, obj):
+        from .formulare import unterschiede
+        vorher = obj.prev_record
+        if vorher is None:
+            return "angelegt"
+        zeilen_ = unterschiede(obj.aufbau, vorher.werte, obj.werte)
+        if vorher.abgeschlossen != obj.abgeschlossen:
+            zeilen_.append(("Abgeschlossen", "ja" if vorher.abgeschlossen else "nein",
+                            "ja" if obj.abgeschlossen else "nein"))
+        return format_html_join(mark_safe("<br>"), "{}: {} → {}", zeilen_) or "–"
+
+    def save_model(self, request, obj, form, change):
+        obj._change_reason = "in der Verwaltung geändert"
+        super().save_model(request, obj, form, change)
+
+    def _setzen(self, request, queryset, abgeschlossen, grund):
+        n = 0
+        for a in queryset.filter(abgeschlossen=not abgeschlossen):
+            a.abgeschlossen = abgeschlossen
+            a._change_reason = grund
+            a.save()
+            n += 1
+        return n
+
+    @admin.action(description="Abschließen (Link nur noch zum Lesen)")
+    def abschliessen(self, request, queryset):
+        n = self._setzen(request, queryset, True, "abgeschlossen")
+        self.message_user(request, f"{n} Antwort(en) abgeschlossen.", messages.SUCCESS)
+
+    @admin.action(description="Wieder öffnen (Link erlaubt Änderungen)")
+    def wieder_oeffnen(self, request, queryset):
+        n = self._setzen(request, queryset, False, "wieder geöffnet")
+        self.message_user(request, f"{n} Antwort(en) wieder geöffnet.", messages.SUCCESS)
+
+    @admin.action(description="Neuen persönlichen Link erzeugen (alter wird ungültig)")
+    def neuer_link(self, request, queryset):
+        for a in queryset:
+            a.neuer_schluessel()
+        self.message_user(request, f"{queryset.count()} neue(r) Link(s) erzeugt – den neuen Link finden Sie "
+                                   "in der jeweiligen Antwort.", messages.SUCCESS)
+
+    def delete_model(self, request, obj):
+        obj.loeschen_mit_verlauf()          # Datenschutz: auch alle gespeicherten Fassungen
+
+    def delete_queryset(self, request, queryset):
+        for a in queryset:
+            a.loeschen_mit_verlauf()

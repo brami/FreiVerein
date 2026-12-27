@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import include, path, reverse
 from django.views.generic import RedirectView
 
-from seiten import mail, newsletter, bearbeiten, konto, rechte, views
+from seiten import mail, newsletter, bearbeiten, formular_views, konto, rechte, views
 
 # Die Verwaltung liegt nicht unter /admin/, um automatisierte Angriffe zu erschweren.
 ADMIN_PFAD = os.environ.get("FV_ADMIN_PFAD", "verwaltung/")
@@ -34,6 +34,9 @@ urlpatterns = [
     path("", views.startseite, name="startseite"),
     path("aktuelles/", views.aktuelles, name="aktuelles"),
     path("suche/", views.suche, name="suche"),
+    path("formular/<int:seite_pk>/", formular_views.absenden, name="formular_absenden"),
+    path("formular/antwort/<str:schluessel>/", formular_views.antwort, name="formular_antwort"),
+    path("formular/vorschau/<int:pk>/", formular_views.vorschau, name="formular_vorschau"),
     path("seite/<int:pk>/", views.seite, name="seite"),
     path("anhang/<int:pk>/", views.anhang, name="anhang"),
     path("anhang/<int:pk>/<slug:variante>/", views.anhang_variante, name="anhang_variante"),

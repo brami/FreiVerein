@@ -5,10 +5,8 @@ Nummern werden nicht neu vergeben.
 
 ## Offen
 
-- [ ] **FV-3** (Mittel) Formulare nach dem Vorbild des Daten-Collectors
-  - Aufbau legen nur Administratoren als JSON fest; Antworten in der Verwaltung, E-Mail an Empfänger
-  - Zuerst ein öffentliches Kontaktformular mit optionalen Angaben, dann ein dynamisches Pflichtenheft für Kunden
-  - Beschreibung und Vorschlag: [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)
+- [ ] **FV-3 Stufe 2** (Mittel) Dynamisches Pflichtenheft für Kunden (mehrseitig, Fortschritt)
+  - Grundlage aus Stufe 1 vorhanden; Konzept [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)
 
 ## Erledigt
 
@@ -27,5 +25,8 @@ Nummern werden nicht neu vergeben.
     oben rechts aufklappbar (Name ▾: Konto, Newsletter, Mail, Verwaltung, Abmelden)
   - Offen daraus: Bildschirmfotos der Kopfzeile in beiden Anleitungen (`04b`, `v03b`) erneuern
 - [x] **FV-7** Brotkrumen aus dem Menü und „Stand: <letzte Änderung>“, beides abschaltbar – 27.12.2026, #54
+- [x] **FV-3 Stufe 1** Formulare unter Seiten: Aufbau als JSON mit Bedingungen, Benachrichtigung
+  mit Änderungen, persönlicher Link mit Vorgangsnummer (ändern bis „abgeschlossen“), Verlauf,
+  Löschfrist ab letzter Änderung – 28.12.2026
 - [x] **FV-6** Suche über lesbare Seiten und Anhänge, Suchfeld in Seitenleiste oder Kopfzeile – 27.12.2026, #55
   - Später: PostgreSQL-Volltext mit deutscher Wortstammbildung („Reise“ findet „Reisen“)

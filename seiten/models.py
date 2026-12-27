@@ -329,6 +329,12 @@ class Seite(models.Model):
                   "neuestes zuerst). Das Datum bleibt unverändert.",
     )
     inhalt = models.TextField(blank=True)
+    formular = models.ForeignKey(
+        "Formular", verbose_name="Formular", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="seiten",
+        help_text="Optional: Formular unter dem Text der Seite (z. B. Kontaktformular). Ausfüllen darf, "
+                  "wer die Seite lesen darf.",
+    )
     kurzadresse = models.CharField(
         "Kurzadresse", max_length=60, unique=True, null=True, blank=True,
         validators=[pruefe_kurzadresse],
@@ -1058,6 +1064,146 @@ class Menuepunkt(models.Model):
         # wechselt ein Obermenü zwischen Kopfzeile und Seitenleiste, ziehen die Unterpunkte mit
         if self.ort in self.MIT_UNTERPUNKTEN:
             Menuepunkt.objects.filter(obermenue_id=self.pk).exclude(ort=self.ort).update(ort=self.ort)
+
+
+class Formular(models.Model):
+    """Formular, dessen Aufbau ein Administrator als JSON festlegt (FV-3, seiten/formulare.py).
+
+    Es erscheint unter einer oder mehreren Seiten; die Antworten bekommen einen persönlichen
+    Link zum Ansehen und Ändern und werden nach der Löschfrist ohne Änderung gelöscht.
+    """
+
+    name = models.CharField("Name", max_length=100, unique=True,
+                            help_text="Für die Verwaltung und den Betreff der Benachrichtigung.")
+    einleitung = models.TextField("Einleitung", blank=True, help_text="Optional: Text über dem Formular.")
+    aufbau = models.JSONField(
+        "Aufbau", default=dict,
+        help_text="Abschnitte und Felder als JSON – Aufbau und Beispiele im Betriebshandbuch "
+                  "(Abschnitt „Formulare“).",
+    )
+    empfaenger = models.TextField(
+        "Empfänger", blank=True,
+        help_text="E-Mail-Adressen für die Benachrichtigung, je Zeile oder durch Komma getrennt.",
+    )
+    verteiler = models.ForeignKey(
+        "Verteiler", verbose_name="Verteiler", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="+", help_text="Zusätzlich oder statt der Adressen: an diesen Verteiler.",
+    )
+    loeschfrist_tage = models.PositiveIntegerField(
+        "Löschfrist (Tage)", default=90, validators=[MinValueValidator(1)],
+        help_text="Antworten werden so viele Tage nach der letzten Änderung gelöscht – samt Verlauf.",
+    )
+    aktiv = models.BooleanField("Aktiv", default=True,
+                                help_text="Inaktive Formulare erscheinen auf keiner Seite.")
+
+    history = HistoricalRecords(verbose_name="Fassung")
+
+    class Meta:
+        verbose_name = "Formular"
+        verbose_name_plural = "Formulare"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def empfaenger_liste(self):
+        adressen = [a.strip() for a in re.split(r"[,;\s]+", self.empfaenger or "") if a.strip()]
+        if self.verteiler_id:
+            adressen.append(self.verteiler.adresse)
+        return list(dict.fromkeys(adressen))
+
+    def clean(self):
+        super().clean()
+        from django.core.validators import validate_email
+
+        from .formulare import pruefe_aufbau
+        fehler = {}
+        try:
+            pruefe_aufbau(self.aufbau)
+        except ValidationError as e:
+            fehler["aufbau"] = e.messages
+        for a in [a.strip() for a in re.split(r"[,;\s]+", self.empfaenger or "") if a.strip()]:
+            try:
+                validate_email(a)
+            except ValidationError:
+                fehler["empfaenger"] = f"„{a}“ ist keine gültige E-Mail-Adresse."
+        if fehler:
+            raise ValidationError(fehler)
+
+
+def _neuer_schluessel():
+    import secrets
+    return secrets.token_urlsafe(32)
+
+
+class Antwort(models.Model):
+    """Eine ausgefüllte Formularantwort. Der Aufbau wird mitgespeichert, damit sie lesbar
+    bleibt, wenn sich das Formular ändert. Keine IP-Adresse."""
+
+    formular = models.ForeignKey(Formular, verbose_name="Formular", on_delete=models.PROTECT,
+                                 related_name="antworten")
+    nummer = models.CharField("Vorgangsnummer", max_length=20, unique=True, editable=False)
+    schluessel = models.CharField(max_length=64, unique=True, default=_neuer_schluessel, editable=False)
+    seite = models.ForeignKey(Seite, verbose_name="Gesendet von Seite", null=True, blank=True,
+                              on_delete=models.SET_NULL, related_name="+", editable=False)
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Angemeldet als", null=True,
+                               blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    aufbau = models.JSONField("Aufbau beim Absenden", default=dict, editable=False)
+    werte = models.JSONField("Angaben", default=dict)
+    abgeschlossen = models.BooleanField(
+        "Abgeschlossen", default=False,
+        help_text="Abgeschlossen: Der persönliche Link zeigt die Angaben nur noch an.",
+    )
+    benachrichtigt = models.BooleanField(
+        "Benachrichtigt", default=False, editable=False,
+        help_text="Ob die letzte Benachrichtigung per E-Mail verschickt wurde.",
+    )
+    angelegt = models.DateTimeField("Angelegt", auto_now_add=True)
+    geaendert = models.DateTimeField("Zuletzt geändert", auto_now=True)
+
+    history = HistoricalRecords(verbose_name="Fassung", excluded_fields=["schluessel"])
+
+    class Meta:
+        verbose_name = "Antwort"
+        verbose_name_plural = "Antworten"
+        ordering = ["-angelegt"]
+
+    def __str__(self):
+        return f"{self.nummer} – {self.formular}"
+
+    def save(self, *args, **kwargs):
+        neu = self.pk is None
+        if neu and not self.nummer:
+            self.nummer = f"tmp-{_neuer_schluessel()[:12]}"
+        super().save(*args, **kwargs)
+        if neu and self.nummer.startswith("tmp-"):
+            from django.utils import timezone
+            self.nummer = f"{timezone.localdate().year}-{self.pk:04d}"
+            Antwort.objects.filter(pk=self.pk).update(nummer=self.nummer)
+            self.history.filter(id=self.pk).update(nummer=self.nummer)
+
+    def get_absolute_url(self):
+        return reverse("formular_antwort", args=[self.schluessel])
+
+    def neuer_schluessel(self):
+        """Neuer persönlicher Link; der alte wird ungültig."""
+        self.schluessel = _neuer_schluessel()
+        Antwort.objects.filter(pk=self.pk).update(schluessel=self.schluessel)
+
+    def clean(self):
+        super().clean()
+        from .formulare import feld_namen
+        if not isinstance(self.werte, dict):
+            raise ValidationError({"werte": "Die Angaben müssen ein JSON-Objekt sein."})
+        unbekannt = set(self.werte) - set(feld_namen(self.aufbau))
+        if unbekannt:
+            raise ValidationError({"werte": f"Unbekannte Felder: {', '.join(sorted(unbekannt))}."})
+
+    def loeschen_mit_verlauf(self):
+        """Antwort samt allen gespeicherten Fassungen löschen (Löschfrist, Datenschutz)."""
+        pk = self.pk
+        self.delete()
+        Antwort.history.filter(id=pk).delete()
 
 
 @models.signals.pre_delete.connect

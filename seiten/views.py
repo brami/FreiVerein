@@ -71,7 +71,7 @@ def _seiten():
     return Seite.objects.select_related("kreis").prefetch_related("anhaenge__kreis")
 
 
-def _seite_zeigen(request, s, startseite_id=None):
+def _seite_zeigen(request, s, startseite_id=None, formular_form=None, status=200):
     if not rechte.darf_lesen(request.user, s):
         return _verweigert(request)
     w = webseite()
@@ -83,7 +83,9 @@ def _seite_zeigen(request, s, startseite_id=None):
     if w.brotkrumen and not ist_startseite:
         from .menue import brotkrumen, fuer_anfrage
         pfad = brotkrumen(fuer_anfrage(request, startseite_id), s.titel, mit_aktuelles=bool(startseite_id))
+    from .formular_views import kontext_fuer_seite
     return render(request, "seiten/seite.html", {
+        **kontext_fuer_seite(request, s, formular_form),
         "seite": s,
         "anhaenge": s.sichtbare_anhaenge(),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),
@@ -93,7 +95,7 @@ def _seite_zeigen(request, s, startseite_id=None):
         # /seite/12/, /kurzadresse (und bei der Startseite „/“) zeigen dasselbe – Suchmaschinen
         # nehmen die Kurzadresse bzw. „/“
         "kanonisch": settings.FV_BASIS_URL + ("/" if ist_startseite else s.get_absolute_url()),
-    })
+    }, status=status)
 
 
 @require_GET

@@ -66,6 +66,8 @@
       {% endwith %}
     {% endif %}{% endwith %}
 
+    {% if formular %}{% include "formulare/_formular.html" %}{% endif %}
+
     {% with galerie=seite.galerie %}{% if galerie %}
       <section class="galerie" aria-label="Bilder">
         {% for b in galerie %}

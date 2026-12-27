@@ -17,7 +17,7 @@ class KurzadresseFeld:
 class SeiteForm(KurzadresseFeld, forms.ModelForm):
     class Meta:
         model = Seite
-        fields = ["titel", "datum", "angeheftet", "stufe", "kreis", "kurzadresse", "inhalt"]
+        fields = ["titel", "datum", "angeheftet", "stufe", "kreis", "kurzadresse", "inhalt", "formular"]
         widgets = {
             "datum": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "inhalt": forms.Textarea(attrs={"rows": 20, "data-editor": "tinymce"}),
@@ -35,6 +35,16 @@ class SeiteForm(KurzadresseFeld, forms.ModelForm):
         if not self.instance.pk and not self.is_bound and not self.initial.get("stufe"):
             self.initial["stufe"] = Stufe.voreinstellung()
         self.fields["kreis"].empty_label = "– kein Kreis –"
+        nur_aktive_formulare(self.fields["formular"], self.instance)
+
+
+def nur_aktive_formulare(feld, seite):
+    """Auswahl: aktive Formulare – und das bisher gewählte, auch wenn es inzwischen ruht."""
+    from django.db.models import Q
+    from .models import Formular
+    bisher = seite.formular_id if seite and seite.pk else None
+    feld.queryset = Formular.objects.filter(Q(aktiv=True) | Q(pk=bisher)).order_by("name")
+    feld.empty_label = "– kein Formular –"
 
 
 class MehrereDateienWidget(forms.ClearableFileInput):

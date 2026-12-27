@@ -416,3 +416,10 @@ def test_swap_nur_ohne_vorhandenen():
     assert 'if [[ -n "$(swapon --noheadings 2>/dev/null)" ]]; then' in basis
     assert "fallocate -l 1G /swapfile" in basis and "'/swapfile none swap sw 0 0'" in basis
     assert "vm.swappiness = 10" in basis
+
+
+def test_sicherung_raeumt_formular_antworten_vorher_auf():
+    """FV-3: Löschfrist der Formulare täglich durchsetzen, vor dem Dump und ohne die Sicherung abzubrechen."""
+    zeile = "/usr/local/sbin/fv-manage formulare_aufraeumen ||"
+    assert zeile in BACKUP
+    assert BACKUP.index(zeile) < BACKUP.index("runuser -u postgres -- pg_dump")

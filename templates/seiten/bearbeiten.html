@@ -34,6 +34,8 @@
                 data-feld="{{ form.kurzadresse.id_for_label }}" data-titel="{{ form.titel.id_for_label }}">aus dem Titel vorschlagen</button>
         {{ form.kurzadresse.errors }}
         <p class="hilfe">{{ form.kurzadresse.help_text }}</p></div>
+      <div class="feld">{{ form.formular.label_tag }} {{ form.formular }} {{ form.formular.errors }}
+        <p class="hilfe">{{ form.formular.help_text }}</p></div>
     </div>
     <div class="feld">{{ form.inhalt.label_tag }} {{ form.inhalt }} {{ form.inhalt.errors }}</div>
 
