@@ -7,6 +7,11 @@ Nummern werden nicht neu vergeben.
 
 - [ ] **FV-3 Stufe 2** (Mittel) Dynamisches Pflichtenheft für Kunden (mehrseitig, Fortschritt)
   - Grundlage aus Stufe 1 vorhanden; Konzept [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)
+- [ ] **FV-8** (Niedrig) JSON-Editor für den Aufbau der Formulare: Farben, Zeilennummern, Einklappen,
+  Fehler an der Stelle (z. B. CodeMirror, lokal mitgeliefert wegen CSP) – lohnt erst bei vielen oder
+  großen Formularen
+- [ ] **FV-9** (Niedrig) Formular-Baukasten ohne JSON: Felder per Klick anlegen und sortieren, Bedingungen
+  auswählen, Vorschau daneben – sinnvoll mit FV-3 Stufe 2 oder wenn der Vorstand selbst Formulare baut
 
 ## Erledigt
 
@@ -27,6 +32,8 @@ Nummern werden nicht neu vergeben.
 - [x] **FV-7** Brotkrumen aus dem Menü und „Stand: <letzte Änderung>“, beides abschaltbar – 27.12.2026, #54
 - [x] **FV-3 Stufe 1** Formulare unter Seiten: Aufbau als JSON mit Bedingungen, Benachrichtigung
   mit Änderungen, persönlicher Link mit Vorgangsnummer (ändern bis „abgeschlossen“), Verlauf,
-  Löschfrist ab letzter Änderung – 28.12.2026
+  Löschfrist ab letzter Änderung – 28.12.2026, #58
+  - Aufbau in der Verwaltung eingerückt, darunter eine Übersicht (Abschnitt, Feld, Art, Pflicht,
+    wann es erscheint)
 - [x] **FV-6** Suche über lesbare Seiten und Anhänge, Suchfeld in Seitenleiste oder Kopfzeile – 27.12.2026, #55
   - Später: PostgreSQL-Volltext mit deutscher Wortstammbildung („Reise“ findet „Reisen“)

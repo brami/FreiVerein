@@ -6,6 +6,8 @@ Anmeldung läuft immer über die normale Anmeldeseite, damit die
 Zwei-Faktor-Anmeldung nicht umgangen werden kann.
 """
 
+import json
+
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
@@ -587,13 +589,28 @@ class KreisAdmin(NurVorstand, SimpleHistoryAdmin):
 
 # ------------------------------------------------------------------ Formulare (FV-3)
 
+class EingerueckterJSON(forms.JSONField):
+    """JSON in der Verwaltung eingerückt anzeigen (Django zeigt sonst alles in einer Zeile).
+    Gespeichert wird dasselbe; fehlerhafte Eingaben bleiben beim Fehler so stehen, wie getippt."""
+
+    def prepare_value(self, value):
+        from django.forms.fields import InvalidJSONInput
+        if isinstance(value, InvalidJSONInput):
+            return value
+        return json.dumps(value, ensure_ascii=False, indent=2, cls=self.encoder)
+
+
 class FormularAdminForm(forms.ModelForm):
+    aufbau = EingerueckterJSON(
+        label="Aufbau", initial=dict,
+        help_text=Formular._meta.get_field("aufbau").help_text,
+        widget=forms.Textarea(attrs={"rows": 30, "cols": 100, "class": "vLargeTextField",
+                                     "style": "font-family: monospace", "spellcheck": "false"}))
+
     class Meta:
         model = Formular
         fields = "__all__"
-        widgets = {"aufbau": forms.Textarea(attrs={"rows": 24, "cols": 100, "class": "vLargeTextField",
-                                                   "style": "font-family: monospace"}),
-                   "empfaenger": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"empfaenger": forms.Textarea(attrs={"rows": 3})}
 
 
 @admin.register(Formular)
@@ -604,12 +621,35 @@ class FormularAdmin(NurAdministrator, SimpleHistoryAdmin):
     list_display = ("name", "aktiv", "seiten_anzeige", "antworten_anzahl", "loeschfrist_tage", "vorschau")
     list_filter = ("aktiv",)
     search_fields = ("name",)
-    fields = ("name", "aktiv", "einleitung", "aufbau", "empfaenger", "verteiler", "loeschfrist_tage")
+    fields = ("name", "aktiv", "einleitung", "aufbau", "aufbau_uebersicht", "empfaenger", "verteiler",
+              "loeschfrist_tage")
+    readonly_fields = ("aufbau_uebersicht",)
 
     def has_delete_permission(self, request, obj=None):
         # Mit Antworten oder auf Seiten nicht löschbar (PROTECT) – stattdessen „Aktiv“ abschalten
         return super().has_delete_permission(request, obj) and (
             obj is None or not (obj.antworten.exists() or obj.seiten.exists()))
+
+    @admin.display(description="Übersicht")
+    def aufbau_uebersicht(self, obj):
+        """Gespeicherter Aufbau als Tabelle: welche Felder es gibt und wann sie erscheinen."""
+        from django.core.exceptions import ValidationError
+        from .formulare import uebersicht
+        if obj is None or not obj.pk:
+            return "Erscheint nach dem ersten Speichern."
+        try:
+            zeilen_ = uebersicht(obj.aufbau)
+        except ValidationError as e:
+            return format_html('<ul class="errorlist">{}</ul>',
+                               format_html_join("", "<li>{}</li>", ((m,) for m in e.messages)))
+        kopf = mark_safe("<tr><th>Abschnitt</th><th>Feld</th><th>id</th><th>Art</th><th>Optionen</th>"
+                         "<th>Pflicht</th><th>Erscheint</th></tr>")
+        koerper = format_html_join("", "<tr><td><strong>{}</strong></td><td>{}</td><td><code>{}</code></td>"
+                                       "<td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                                   ((a, t, i, art, o, "✓" if p else "", b or "immer")
+                                    for a, t, i, art, o, p, b in zeilen_))
+        return format_html('<table class="formular-uebersicht"><thead>{}</thead><tbody>{}</tbody></table>'
+                           '<p class="help">Stand: zuletzt gespeicherter Aufbau.</p>', kopf, koerper)
 
     @admin.display(description="Seiten")
     def seiten_anzeige(self, obj):
