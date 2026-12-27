@@ -72,6 +72,6 @@
   </form>
 
   <script src="{% static 'vendor/tinymce/tinymce.min.js' %}"></script>
-  <script src="{% static 'js/editor.js' %}" data-basis="{% static 'vendor/tinymce' %}"></script>
+  <script src="{% static 'js/editor.js' %}" data-basis="{% get_static_prefix %}vendor/tinymce"></script>
   <script src="{% static 'js/kurzadresse.js' %}"></script>
 {% endblock %}
