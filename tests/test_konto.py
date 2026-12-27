@@ -93,6 +93,27 @@ def test_vorstand_muss_zwei_faktor_einrichten(client, pflicht):
     assert client.get(reverse("konto")).status_code == 200
 
 
+def test_zwei_faktor_geheimnis_bleibt_bei_hintergrundabrufen(client, pflicht):
+    """Der Browser holt nach der Einrichtungsseite /favicon.ico. Würde das auf die
+    Einrichtung umgeleitet, entstünde ein neues Geheimnis und der angezeigte QR-Code
+    passte nicht mehr (biko.info, 27.12.2026)."""
+    from allauth.mfa.models import Authenticator
+    from allauth.mfa.totp.internal.auth import hotp_value
+    import time
+
+    vera = konto("vera", "Vorstand")
+    client.post(reverse("account_login"), {"login": "vera", "password": "Gutes-Passwort-2026"})
+    client.get(reverse("mfa_activate_totp"))
+    geheim = client.session["mfa.totp.secret"]
+    for url in ["/favicon.ico", "/robots.txt", "/apple-touch-icon.png"]:
+        r = client.get(url, follow=True)
+        assert r.redirect_chain == [], url
+    assert client.session["mfa.totp.secret"] == geheim
+    code = hotp_value(geheim, int(time.time()) // 30)
+    assert client.post(reverse("mfa_activate_totp"), {"code": f"{code:06d}"}).status_code == 302
+    assert Authenticator.objects.filter(user=vera, type="totp").exists()
+
+
 def test_mitglied_ohne_zwei_faktor_pflicht(client, pflicht):
     client.force_login(konto("max", "Mitglieder"))
     assert client.get("/").status_code == 200

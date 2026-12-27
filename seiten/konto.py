@@ -174,6 +174,10 @@ class ZweiFaktorPflichtMiddleware:
     """
 
     FREI = ("/konto/", "/static/", "/gesund/", "/health")
+    # Abrufe des Browsers im Hintergrund (Tab-Symbol, robots.txt, Apple-Symbole): nie auf die
+    # Einrichtung umleiten – jeder Aufruf der Einrichtungsseite erzeugt ein neues Geheimnis,
+    # der gerade angezeigte QR-Code waere damit schon veraltet („falscher Code“).
+    HINTERGRUND = ("/favicon.ico", "/robots.txt", "/apple-touch-icon", "/.well-known/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -184,6 +188,7 @@ class ZweiFaktorPflichtMiddleware:
                 and user is not None and user.is_authenticated
                 and rechte.darf_bearbeiten(user)
                 and not request.path.startswith(self.FREI)
+                and not request.path.startswith(self.HINTERGRUND)
                 and not is_mfa_enabled(user, ["totp"])):
             # Hinweis, warum man hier landet (wird auf der Einrichtungsseite angezeigt)
             messages.info(request, "Wer Seiten bearbeiten darf, muss die Zwei-Faktor-Anmeldung "
