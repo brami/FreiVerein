@@ -24,7 +24,8 @@ def _verweigert(request):
 
 @require_GET
 def startseite(request):
-    seiten = rechte.sichtbare_seiten(request.user).select_related("kreis").prefetch_related("anhaenge")
+    seiten = (rechte.sichtbare_seiten(request.user).order_by("-angeheftet", "-datum", "-pk")
+              .select_related("kreis").prefetch_related("anhaenge"))
     return render(request, "seiten/startseite.html", {
         "seiten": rechte.anhaenge_zuordnen(request.user, list(seiten)),
         "darf_bearbeiten": rechte.darf_bearbeiten(request.user),

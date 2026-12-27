@@ -64,8 +64,8 @@ class SeiteAdminForm(KurzadresseFeld, forms.ModelForm):
 @admin.register(Seite)
 class SeiteAdmin(NurVorstand, SimpleHistoryAdmin):
     form = SeiteAdminForm
-    list_display = ("titel", "datum", "stufe", "kreis", "kurzadresse", "geaendert")
-    list_filter = ("stufe", "kreis")
+    list_display = ("titel", "datum", "angeheftet", "stufe", "kreis", "kurzadresse", "geaendert")
+    list_filter = ("angeheftet", "stufe", "kreis")
     search_fields = ("titel", "inhalt", "kurzadresse")
     date_hierarchy = "datum"
     inlines = [AnhangInline]

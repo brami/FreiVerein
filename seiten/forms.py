@@ -17,7 +17,7 @@ class KurzadresseFeld:
 class SeiteForm(KurzadresseFeld, forms.ModelForm):
     class Meta:
         model = Seite
-        fields = ["titel", "datum", "stufe", "kreis", "kurzadresse", "inhalt"]
+        fields = ["titel", "datum", "angeheftet", "stufe", "kreis", "kurzadresse", "inhalt"]
         widgets = {
             "datum": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "inhalt": forms.Textarea(attrs={"rows": 20, "data-editor": "tinymce"}),

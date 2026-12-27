@@ -220,6 +220,11 @@ class Seite(models.Model):
         Kreis, verbose_name="Nur für Kreis", null=True, blank=True,
         on_delete=models.PROTECT, related_name="seiten", help_text=KREIS_HILFE,
     )
+    angeheftet = models.BooleanField(
+        "Auf der Startseite oben anheften", default=False,
+        help_text="Steht auf der Startseite vor allen anderen Beiträgen (mehrere angeheftete: "
+                  "neuestes zuerst). Das Datum bleibt unverändert.",
+    )
     inhalt = models.TextField(blank=True)
     kurzadresse = models.CharField(
         "Kurzadresse", max_length=60, unique=True, null=True, blank=True,

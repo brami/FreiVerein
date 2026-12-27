@@ -3,12 +3,13 @@
 {% block inhalt %}
   {% if darf_bearbeiten %}<p class="aktionen oben"><a class="knopf" href="{% url 'seite_neu' %}">+ Neue Seite</a></p>{% endif %}
   {% for s in seiten %}
-    <article class="vorschau{% if s.titelbild %} mit-bild{% endif %}">
+    <article class="vorschau{% if s.titelbild %} mit-bild{% endif %}{% if s.angeheftet %} angeheftet{% endif %}">
       {% with tb=s.titelbild %}{% if tb %}
         <a class="vorschaubild" href="{{ s.get_absolute_url }}" tabindex="-1" aria-hidden="true"><img src="{{ tb.vorschau_url }}" alt="" loading="lazy"></a>
       {% endif %}{% endwith %}
       <div class="vorschau-text">
       <p class="meta">
+        {% if s.angeheftet %}<span class="marke-angeheftet">Angeheftet</span>{% endif %}
         <time datetime="{{ s.datum|date:'Y-m-d' }}">{{ s.datum|date:"j. F Y" }}</time>
         {% if s.stufe %}<span class="marke-stufe">{{ s.stufe.name }}</span>{% endif %}
         {% if s.kreis %}<span class="marke-stufe">Kreis {{ s.kreis.name }}</span>{% endif %}
