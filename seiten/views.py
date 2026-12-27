@@ -45,6 +45,21 @@ def startseite(request):
 
 
 @require_GET
+def suche(request):
+    """Suche über die Seiten, die die Person lesen darf (FV-6)."""
+    from django.core.paginator import Paginator
+
+    from .suche import suchen, woerter
+
+    q = (request.GET.get("q") or "").strip()[:100]
+    treffer = suchen(request.user, q)
+    seite = Paginator(treffer, 20).get_page(request.GET.get("seite"))
+    return render(request, "seiten/suche.html", {
+        "q": q, "woerter": woerter(q), "treffer": seite, "anzahl": len(treffer),
+    })
+
+
+@require_GET
 def aktuelles(request):
     """Beiträge, wenn „/“ eine feste Startseite zeigt; sonst ist „/“ selbst die Liste."""
     if not webseite().startseite_id:

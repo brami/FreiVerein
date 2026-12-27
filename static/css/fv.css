@@ -90,6 +90,21 @@ body.breite-voll { --breite: none; }
   .menue-links.mit-js #seitenmenue-liste.offen { display: block; }
 }
 @media (min-width: 40.01rem) { .menue-links .menue-schalter { display: none; } }
+/* Suche (FV-6) */
+.suche { display: flex; gap: .3rem; }
+.suche input[type=search] { flex: 1; min-width: 0; padding: .3rem .5rem; font: inherit; font-size: .9rem;
+                            border: 1px solid var(--linie); border-radius: 3px; }
+.suche button { padding: .3rem .6rem; font: inherit; font-size: .9rem; cursor: pointer; background: #fff;
+                border: 1px solid var(--linie); border-radius: 3px; }
+.kopf-rechts .suche { width: 14rem; }
+.seitenleiste .suche { margin-bottom: .6rem; }
+.suche-gross { max-width: 36rem; margin-bottom: 1.2rem; }
+.suche-gross input[type=search], .suche-gross button { font-size: 1rem; padding: .45rem .7rem; }
+.treffer { margin-bottom: 1.4rem; }
+.treffer h2 { font-size: 1.15rem; margin: 0 0 .1rem; }
+.treffer .ausschnitt { margin: .2rem 0; }
+.treffer mark { background: #fff3b0; color: inherit; padding: 0 .1rem; }
+.blaettern { display: flex; gap: 1.2rem; align-items: baseline; }
 /* Brotkrumen und Stand (FV-7) */
 .pfadzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
              gap: .3rem 1rem; font-size: .9rem; color: var(--grau); margin-bottom: .8rem; }
