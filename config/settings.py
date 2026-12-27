@@ -280,3 +280,10 @@ FV_QUELLCODE_URL = env("FV_QUELLCODE_URL", "https://github.com/brami/FreiVerein"
 # (leer: nur Datenbank und Newsletter-Dienst prüfen, z. B. bei der Entwicklung)
 FV_STATUS_DATEI = env("FV_STATUS_DATEI", "")
 FV_STATUS_MAX_ALTER = 15 * 60   # Sekunden; älter = Prüfung läuft nicht
+
+# Statische Dateien mit Prüfsumme im Namen (fv.3f2a….css): Nach einem Update holt der
+# Browser geänderte CSS/JS sofort neu, statt eine Stunde die alte Fassung zu verwenden.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+}
