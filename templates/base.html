@@ -9,7 +9,7 @@
   <script src="{% static 'js/menue.js' %}" defer></script>
   {% block robots %}{% endblock %}
 </head>
-<body class="breite-{{ fv_webseite.seitenbreite|default:'schmal' }} farbe-{{ fv_webseite.farbschema|default:'rot' }}{% if fv_webseite.ueberschriften_akzent %} ueberschriften-akzent{% endif %}">
+<body class="breite-{{ fv_webseite.seitenbreite|default:'schmal' }} farbe-{{ fv_webseite.farbschema|default:'rot' }}{% if fv_webseite.ueberschriften_akzent %} ueberschriften-akzent{% endif %}{% if fv_menue.links %} hat-seitenleiste{% endif %}">
   <a class="skip" href="#inhalt">Direkt zum Inhalt</a>
   <header class="kopf">
     <div class="rahmen kopfzeile">

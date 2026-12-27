@@ -159,6 +159,7 @@ def test_seitenleiste_mit_kaesten(client, seiten):
                               reihenfolge=3)
     h = html(client, "/embedded")
     assert 'class="rahmen mit-seitenleiste"' in h and '<main id="inhalt">' in h
+    assert " hat-seitenleiste" in h.split("<body", 1)[1].split(">", 1)[0]   # Rahmen breiter
     assert 'aria-label="Hauptmenü"' in h                            # kein Menü in der Kopfzeile
     assert '<span class="kasten-titel">DEBsupport</span>' in h
     assert '<a href="/embedded" aria-current="page">Embedded Systeme</a>' in h
@@ -170,6 +171,7 @@ def test_seitenleiste_mit_kaesten(client, seiten):
 def test_ohne_seitenleiste_main_wie_bisher(client):
     h = html(client)
     assert '<main id="inhalt" class="rahmen">' in h and "mit-seitenleiste" not in h
+    assert "hat-seitenleiste" not in h
 
 
 def test_obermenue_mit_ziel_zeigt_unterpunkte_nur_im_bereich(seiten):
