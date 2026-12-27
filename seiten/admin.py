@@ -51,7 +51,7 @@ class NurVorstand:
 class AnhangInline(NurVorstand, admin.TabularInline):
     model = Anhang
     extra = 1
-    fields = ("datei", "bezeichnung", "titelbild", "kreis", "dateiname")
+    fields = ("datei", "bezeichnung", "titelbild", "kreis", "einbetten", "dateiname")
     readonly_fields = ("dateiname",)
 
 

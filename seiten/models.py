@@ -290,8 +290,16 @@ class Seite(models.Model):
         return [a for a in self.anhaenge.all() if a.kreis_id is None]
 
     def bilder(self):
-        bilder = [a for a in self.sichtbare_anhaenge() if a.ist_bild]
+        bilder = [a for a in self.sichtbare_anhaenge() if a.ist_bild and not a.wird_eingebettet]
         return sorted(bilder, key=lambda a: (not a.titelbild, a.pk))
+
+    def eingebettet(self):
+        """Anhänge, die auf der Seite selbst erscheinen (HTML, PDF, Bild), in Reihenfolge."""
+        return [a for a in self.sichtbare_anhaenge() if a.wird_eingebettet]
+
+    def einbettung_arten(self):
+        """Welche Skripte die Seite braucht: {"html", "pdf", "bild"} der eingebetteten Anhänge."""
+        return {a.art_einbettung for a in self.eingebettet()}
 
     def titelbild(self):
         bilder = self.bilder()
@@ -301,7 +309,7 @@ class Seite(models.Model):
         return self.bilder()[1:]
 
     def dateien(self):
-        return [a for a in self.sichtbare_anhaenge() if not a.ist_bild]
+        return [a for a in self.sichtbare_anhaenge() if not a.ist_bild and not a.wird_eingebettet]
 
 
 def anhang_pfad(instance, filename):
@@ -317,6 +325,10 @@ def pruefe_groesse(datei):
     if datei.size > settings.ANHANG_MAX_BYTES:
         mb = settings.ANHANG_MAX_BYTES // (1024 * 1024)
         raise ValidationError(f"Die Datei ist größer als {mb} MB.")
+
+
+# HTML-Anhänge liefert die Anwendung nur im Sandkasten aus (siehe views._ausliefern)
+HTML_ENDUNGEN = {"html", "htm"}
 
 
 class Anhang(models.Model):
@@ -343,6 +355,11 @@ class Anhang(models.Model):
         Kreis, verbose_name="Nur für Kreis", null=True, blank=True,
         on_delete=models.PROTECT, related_name="anhaenge", help_text=KREIS_HILFE,
     )
+    einbetten = models.BooleanField(
+        "Auf der Seite einbetten", default=False,
+        help_text="HTML-Seiten, PDF und Bilder erscheinen direkt auf der Seite statt nur als Link. "
+                  "Office-Dateien lassen sich nicht einbetten.",
+    )
     bild = models.FileField(storage=private_storage, upload_to=anhang_pfad, blank=True, editable=False)
     vorschaubild = models.FileField(storage=private_storage, upload_to=anhang_pfad, blank=True,
                                     editable=False)
@@ -358,7 +375,47 @@ class Anhang(models.Model):
     def __str__(self):
         return self.bezeichnung or self.dateiname
 
+    @property
+    def endung(self):
+        return Path(self.dateiname or (self.datei.name if self.datei else "")).suffix.lower().lstrip(".")
+
+    @property
+    def ist_html(self):
+        return self.endung in HTML_ENDUNGEN
+
+    @property
+    def ist_pdf(self):
+        return self.endung == "pdf"
+
+    @property
+    def einbettbar(self):
+        return self.ist_bild or self.ist_html or self.ist_pdf
+
+    @property
+    def art_einbettung(self):
+        """Wie der Anhang eingebettet wird: "html", "pdf", "bild" oder None."""
+        if self.ist_html:
+            return "html"
+        if self.ist_pdf:
+            return "pdf"
+        if self.ist_bild:
+            return "bild"
+        return None
+
+    @property
+    def wird_eingebettet(self):
+        return self.einbetten and self.einbettbar
+
+    def anzeige_url(self):
+        """Zum Öffnen im Browser (eigenes Fenster) statt zum Herunterladen."""
+        if self.ist_pdf:
+            return reverse("anhang", args=[self.pk]) + "?anzeigen=1"
+        return reverse("anhang", args=[self.pk])
+
     def save(self, *args, **kwargs):
+        # HTML-Seiten sind zum Ansehen gedacht: beim Hochladen gleich zum Einbetten vormerken
+        if self._state.adding and self.ist_html:
+            self.einbetten = True
         # Neu hochgeladenes Bild: ohne Metadaten neu schreiben und verkleinern
         if self.datei and not self.datei._committed and ist_bildname(self.datei.name):
             original = self.datei.name

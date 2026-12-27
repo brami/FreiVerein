@@ -1316,6 +1316,24 @@ Fehlerhafte Zeilen (Seite fehlt, Adresse von der Webseite belegt, schon Kurzadre
 nennt der Befehl und überspringt sie; vorhandene Weiterleitungen derselben Adresse werden
 umgestellt.
 
+\subsection{Eingebettete Anhänge (HTML, PDF)}\label{sec:einbetten}
+
+Der Vorstand kann Anhänge mit \emph{Einbetten} direkt auf einer Seite zeigen.
+\textbf{HTML-Anhänge} (\cmd{.html}, \cmd{.htm}) liefert die Anwendung immer mit
+\cmd{Content-Security-Policy: sandbox allow-scripts allow-popups
+allow-popups-to-escape-sandbox; frame-ancestors 'self'} aus: Die Datei läuft in einem
+eigenen, fremden Ursprung, ihre Skripte erreichen weder Cookies noch Anmeldung noch
+andere Seiten; einbetten darf sie nur die Webseite selbst. Beim Ausliefern fügt die
+Anwendung vor \cmd{</body>} ein kleines Skript ein, das die Höhe an die Seite meldet
+(\pfad{static/js/einbetten.js}) -- die gespeicherte Datei bleibt unverändert.
+Alle übrigen Antworten bleiben bei \cmd{X-Frame-Options: DENY} und
+\cmd{frame-ancestors 'none'}.
+
+\textbf{PDF} zeigt pdf.js (\pfad{static/vendor/pdfjs}, Version in der README dort)
+seitenweise an; JavaScript in PDF-Dateien wird nicht ausgeführt. Rechte wie bei jedem
+Anhang (Seite, Stufe, Kreis). Lädt eine HTML-Datei Schriften oder Karten von fremden
+Servern, gehört das in die Datenschutzerklärung.
+
 \subsection{Person ohne E-Mail-Versand einladen}
 
 Solange \cmd{FV\_MAIL=datei} gilt, zeigt die Verwaltung beim Einladen den Link an.
