@@ -10,11 +10,6 @@ Nummern werden nicht neu vergeben.
   - Zuerst ein öffentliches Kontaktformular mit optionalen Angaben, dann ein dynamisches Pflichtenheft für Kunden
   - Beschreibung und Vorschlag: [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)
 
-- [ ] **FV-6** (Mittel) Suche – Feld in Kopf oder Seitenleiste; Titel und Text aller Seiten, die die
-  Person lesen darf (`seiten/rechte.py`); Ergebnisliste mit Ausschnitten; später PostgreSQL-Volltext
-- Hintergrund zu FV-4 bis FV-7: Firmenseite (deb-support) mit FreiVerein, Konzept
-  [`docs/konzepte/firmenseite.md`](docs/konzepte/firmenseite.md)
-
 ## Erledigt
 
 - [x] **FV-1** Kurzadressen für Seiten mit Weiterleitungen – 26.12.2026, #35 (`e88902d`);
@@ -32,3 +27,5 @@ Nummern werden nicht neu vergeben.
     oben rechts aufklappbar (Name ▾: Konto, Newsletter, Mail, Verwaltung, Abmelden)
   - Offen daraus: Bildschirmfotos der Kopfzeile in beiden Anleitungen (`04b`, `v03b`) erneuern
 - [x] **FV-7** Brotkrumen aus dem Menü und „Stand: <letzte Änderung>“, beides abschaltbar – 27.12.2026, #54
+- [x] **FV-6** Suche über lesbare Seiten und Anhänge, Suchfeld in Seitenleiste oder Kopfzeile – 27.12.2026, #55
+  - Später: PostgreSQL-Volltext mit deutscher Wortstammbildung („Reise“ findet „Reisen“)

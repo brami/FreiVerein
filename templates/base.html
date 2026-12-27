@@ -22,6 +22,7 @@
       </a>
       {% if fv_webseite.kopfbild_url %}<div class="kopfbild"><img src="{{ fv_webseite.kopfbild_url }}" alt=""></div>{% endif %}
       <div class="kopf-rechts">
+      {% if fv_webseite.suchfeld and not fv_menue.links %}<form class="suche" role="search" action="{% url 'suche' %}" method="get"><input type="search" name="q" aria-label="Suchbegriff" placeholder="Suchen" maxlength="100"><button type="submit">Suchen</button></form>{% endif %}
       {% with rechts=fv_menue.rechts %}{% if rechts %}
       <nav class="menue-rechts" aria-label="Weitere Links">
         {% for p in rechts %}<a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a>{% endfor %}
@@ -80,6 +81,7 @@
   {% with links=fv_menue.links %}
   {% if links %}<div class="rahmen mit-seitenleiste">
     <aside class="seitenleiste">
+      {% if fv_webseite.suchfeld %}<form class="suche" role="search" action="{% url 'suche' %}" method="get"><input type="search" name="q" aria-label="Suchbegriff" placeholder="Suchen" maxlength="100"><button type="submit">Suchen</button></form>{% endif %}
       <nav class="menue-links" id="seitenmenue" aria-label="{% if fv_menue.kopf %}Seitenmenü{% else %}Hauptmenü{% endif %}">
         <button type="button" class="menue-schalter" aria-expanded="false" aria-controls="seitenmenue-liste" hidden>{% if fv_menue.kopf %}Seitenmenü{% else %}Menü{% endif %}</button>
         <ul id="seitenmenue-liste">

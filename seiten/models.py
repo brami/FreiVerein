@@ -165,6 +165,11 @@ class Webseite(models.Model):
         "Überschriften in der Akzentfarbe", default=False,
         help_text="Überschriften im Inhalt in der Farbe des Farbschemas statt schwarz.",
     )
+    suchfeld = models.BooleanField(
+        "Suchfeld zeigen", default=False,
+        help_text="Suchfeld oben in der Seitenleiste (falls vorhanden), sonst oben rechts. "
+                  "Gefunden werden nur Seiten, die die Person lesen darf.",
+    )
     brotkrumen = models.BooleanField(
         "Brotkrumen zeigen", default=False,
         help_text="Über dem Titel einer Seite ihren Platz im Menü zeigen, z. B. „Name › Obermenü › Seite“.",

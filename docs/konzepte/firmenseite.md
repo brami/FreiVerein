@@ -32,7 +32,12 @@ Startseite („Willkommen / Wer? / Was?“), Kundenbereich, Suche, Brotkrumen un
    ausgeliefert (neuer Dateiname je Hochladen). „Name als Text“ und „Überschriften in der
    Akzentfarbe“ als Schalter. Auf dem Telefon liegen Hauptmenü und Seitenleiste hinter je einem
    Knopf, das Kopfbild ist ausgeblendet.
-3. **FV-6 Suche** – nur lesbare Seiten, Ausschnitte; zunächst einfache Suche, später PostgreSQL-Volltext.
+3. **FV-6 Suche** – umgesetzt (`seiten/suche.py`, `/suche/?q=…`): Schalter „Suchfeld zeigen“ (Standard
+   aus; Feld in der Seitenleiste, sonst oben rechts). Kandidaten aus der Datenbank
+   (`rechte.sichtbare_seiten`, alle Wörter in Titel, Text oder Anhang), genaue Prüfung im Klartext
+   ohne HTML und nur mit sichtbaren Anhängen; Titeltreffer zuerst, dann neueste; Ausschnitt mit
+   `<mark>`, maskiert; 20 je Seite, `noindex`. Später: PostgreSQL-Volltext mit deutscher
+   Wortstammbildung.
 4. **FV-7 Brotkrumen und Datum** – umgesetzt: Schalter „Brotkrumen zeigen“ und „Stand der letzten
    Änderung zeigen“ (Standard aus). Der Pfad kommt aus dem schon geladenen Menü (eine Abfrage je
    Anfrage, `menue.fuer_anfrage`): erster Treffer in Seitenleiste, Kopfzeile, Kopfzeile rechts,

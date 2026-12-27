@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block titel %}Suche{% if q %}: {{ q }}{% endif %} – {{ fv_webseite.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block inhalt %}
+  <h1>Suche</h1>
+  <form class="suche suche-gross" role="search" action="{% url 'suche' %}" method="get">
+    <input type="search" name="q" value="{{ q }}" aria-label="Suchbegriff" placeholder="Suchbegriff" maxlength="100">
+    <button type="submit">Suchen</button>
+  </form>
+
+  {% if q and not woerter %}
+    <p>Bitte mindestens ein Wort mit zwei oder mehr Zeichen eingeben.</p>
+  {% elif woerter %}
+    <p class="meta">{% if anzahl %}{{ anzahl }} Treffer{% else %}Keine Treffer{% endif %} für „{{ q }}“.
+      {% if not anzahl and not user.is_authenticated %}Nach der Anmeldung finden Sie eventuell mehr.{% endif %}</p>
+    {% for t in treffer %}
+      <article class="treffer">
+        <h2><a href="{{ t.seite.get_absolute_url }}">{{ t.seite.titel }}</a></h2>
+        <p class="meta">
+          <time datetime="{{ t.seite.datum|date:'Y-m-d' }}">{{ t.seite.datum|date:"j. F Y" }}</time>
+          {% if t.seite.stufe %}<span class="marke-stufe">{{ t.seite.stufe.name }}</span>{% endif %}
+        </p>
+        {% if t.ausschnitt %}<p class="ausschnitt">{{ t.ausschnitt }}</p>{% endif %}
+        {% if t.anhaenge %}<p class="meta">Anhang: {{ t.anhaenge|join:", " }}</p>{% endif %}
+      </article>
+    {% endfor %}
+    {% if treffer.has_other_pages %}
+      <p class="blaettern">
+        {% if treffer.has_previous %}<a href="?q={{ q|urlencode }}&amp;seite={{ treffer.previous_page_number }}">← vorherige Treffer</a>{% endif %}
+        <span>Seite {{ treffer.number }} von {{ treffer.paginator.num_pages }}</span>
+        {% if treffer.has_next %}<a href="?q={{ q|urlencode }}&amp;seite={{ treffer.next_page_number }}">weitere Treffer →</a>{% endif %}
+      </p>
+    {% endif %}
+  {% endif %}
+{% endblock %}
