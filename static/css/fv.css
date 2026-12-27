@@ -305,3 +305,27 @@ body.hat-seitenleiste.breite-voll .einbettung-html, body.hat-seitenleiste.breite
 .pdf-ansicht { border: 1px solid var(--linie); padding: .5rem; min-height: 8rem; color: var(--grau); }
 .pdf-ansicht.fehler { min-height: 0; }
 .pdf-seite { display: block; width: 100%; height: auto; margin: 0 auto .5rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); background: #fff; }
+
+/* Formulare unter Seiten und persönlicher Link (FV-3) */
+.formular-seite { margin: 2.5rem 0 1.5rem; padding-top: 1rem; border-top: 1px solid var(--linie); }
+.formular-felder fieldset { border: 1px solid var(--linie); padding: .6rem 1rem .4rem; margin: 0 0 1.2rem; }
+.formular-felder fieldset:not(:has(legend)) { border: 0; padding: 0; }
+.formular-felder legend { font-weight: 600; padding: 0 .3rem; }
+.formular-feld { margin-bottom: .9rem; }
+.formular-feld > label, .formular-label { display: block; font-weight: 600; margin-bottom: .2rem; }
+.formular-feld.art-ja_nein > label { font-weight: normal; }
+.formular-feld input[type=text], .formular-feld input[type=email], .formular-feld input[type=tel],
+.formular-feld input[type=number], .formular-feld input[type=date], .formular-feld select {
+  width: 100%; max-width: 26rem; padding: .4rem; font: inherit; }
+.formular-feld textarea { width: 100%; max-width: 40rem; padding: .4rem; font: inherit; }
+.formular-feld .hilfe { margin: .2rem 0 0; }
+.formular-felder .pflicht { color: var(--fehler); }
+.formular-felder .knopf, .persoenlicher-link button { background: var(--akzent); color: #fff; border: 0;
+  padding: .5rem 1.2rem; font: inherit; cursor: pointer; }
+.formular-felder .knopf[disabled] { opacity: .5; cursor: not-allowed; }
+.nicht-ausfuellen { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+[hidden] { display: none !important; }
+.persoenlicher-link { display: flex; gap: .4rem; max-width: 42rem; }
+.persoenlicher-link input { flex: 1; min-width: 0; padding: .4rem; font: .9rem monospace; }
+table.angaben th { text-align: left; padding: .3rem 1rem .3rem 0; vertical-align: top; white-space: nowrap; }
+table.angaben td { padding: .3rem 0; }

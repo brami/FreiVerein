@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titel %}Vorschau: {{ formular.name }} – {{ fv_webseite.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block inhalt %}
+  <p class="aktionen oben">Vorschau – so erscheint das Formular unter einer Seite. Absenden ist hier nicht möglich.
+    {% if not formular.aktiv %}<strong>Das Formular ist nicht aktiv.</strong>{% endif %}</p>
+  {% include "formulare/_formular.html" %}
+{% endblock %}

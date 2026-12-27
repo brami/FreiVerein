@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}{{ a.formular.name }} {{ a.nummer }} – {{ fv_webseite.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+{% block inhalt %}
+  <h1>{{ a.formular.name }}</h1>
+  {% if neu %}
+    <div class="hinweis-kasten">
+      <p><strong>Vielen Dank, Ihre Angaben sind angekommen.</strong> Vorgangsnummer: <strong>{{ a.nummer }}</strong></p>
+      <p>Über diesen persönlichen Link können Sie Ihre Angaben später ansehen und ändern:</p>
+      <p class="persoenlicher-link"><input type="text" readonly value="{{ link }}" aria-label="Persönlicher Link" id="persoenlicher-link">
+        <button type="button" class="klein" data-kopieren="persoenlicher-link">Kopieren</button></p>
+      <p>Bitte speichern Sie den Link (z. B. als Lesezeichen). Er wird nicht per E-Mail verschickt.
+         Wer den Link kennt, kann Ihre Angaben sehen – geben Sie ihn nicht weiter.</p>
+    </div>
+  {% else %}
+    <p class="meta">Vorgangsnummer {{ a.nummer }} · gesendet am {{ a.angelegt|date:"j. F Y" }}{% if a.geaendert|date:"YmdHi" != a.angelegt|date:"YmdHi" %} · zuletzt geändert am {{ a.geaendert|date:"j. F Y, H:i" }}{% endif %}</p>
+  {% endif %}
+
+  {% if form %}
+    <form method="post" class="formular-felder" novalidate>
+      {% csrf_token %}
+      {% include "formulare/_felder.html" %}
+      <p class="hilfe">Ihre Angaben werden {{ a.formular.loeschfrist_tage }} Tage nach der letzten Änderung gelöscht.
+        {% if fv_webseite.datenschutz %}Mehr in der <a href="{{ fv_webseite.datenschutz.get_absolute_url }}">Datenschutzerklärung</a>.{% endif %}</p>
+      <p><button type="submit" class="knopf">Änderungen speichern</button></p>
+    </form>
+  {% else %}
+    <p class="hinweis-kasten">Dieser Vorgang ist abgeschlossen. Die Angaben lassen sich nicht mehr ändern.</p>
+    <table class="angaben">
+      {% for text, wert in zeilen %}<tr><th scope="row">{{ text }}</th><td>{{ wert|linebreaksbr }}</td></tr>{% endfor %}
+    </table>
+  {% endif %}
+  {% if a.seite %}<p><a href="{{ a.seite.get_absolute_url }}">Zurück zu „{{ a.seite.titel }}“</a></p>{% endif %}
+  <script src="{% static 'js/formular.js' %}" defer></script>
+{% endblock %}

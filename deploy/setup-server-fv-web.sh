@@ -864,6 +864,8 @@ trap 'log "FEHLER in Zeile $LINENO – Sicherung unvollständig"; ping_url /fail
 [[ $EUID -eq 0 ]] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
 exec 9>/run/fv-web-backup.lock; flock -n 9 || { log "Es läuft bereits eine Sicherung."; exit 0; }
 ping_url /start
+# Formular-Antworten nach Ablauf der Löschfrist löschen – vor dem Dump, damit sie nicht neu gesichert werden
+/usr/local/sbin/fv-manage formulare_aufraeumen || log "WARNUNG: formulare_aufraeumen fehlgeschlagen"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 f="$DIR/$STAMP-fvweb.dump"
 runuser -u postgres -- pg_dump --format=custom --compress=9 fvweb > "$f.part"

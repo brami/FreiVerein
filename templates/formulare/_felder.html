@@ -1,0 +1,24 @@
+{% load static %}{# Felder eines AntwortFormulars; Bedingungen als data-Attribute für formular.js #}
+{{ form.non_field_errors }}
+{% for abschnitt, felder in form.abschnitte %}
+  <fieldset class="formular-abschnitt"{% if abschnitt.wenn %} data-wenn-feld="f_{{ abschnitt.wenn.feld }}"{% if "ist" in abschnitt.wenn %} data-wenn-ist="{% if abschnitt.wenn.ist is True %}true{% elif abschnitt.wenn.ist is False %}false{% else %}{{ abschnitt.wenn.ist }}{% endif %}"{% else %} data-wenn-enthaelt="{{ abschnitt.wenn.enthaelt }}"{% endif %}{% endif %}>
+    {% if abschnitt.titel %}<legend>{{ abschnitt.titel }}</legend>{% endif %}
+    {% for feld, bf in felder %}
+      <div class="formular-feld art-{{ feld.art }}"{% if feld.wenn %} data-wenn-feld="f_{{ feld.wenn.feld }}"{% if "ist" in feld.wenn %} data-wenn-ist="{% if feld.wenn.ist is True %}true{% elif feld.wenn.ist is False %}false{% else %}{{ feld.wenn.ist }}{% endif %}"{% else %} data-wenn-enthaelt="{{ feld.wenn.enthaelt }}"{% endif %}{% endif %}>
+        {% if feld.art == "ja_nein" %}
+          <label>{{ bf }} {{ feld.text }}{% if feld.pflicht %} <span class="pflicht" title="Pflichtfeld">*</span>{% endif %}</label>
+        {% elif feld.art == "mehrfach" %}
+          <span class="formular-label">{{ bf.label }}{% if feld.pflicht %} <span class="pflicht" title="Pflichtfeld">*</span>{% endif %}</span>
+          {{ bf }}
+        {% else %}
+          <label for="{{ bf.id_for_label }}">{{ bf.label }}{% if feld.pflicht %} <span class="pflicht" title="Pflichtfeld">*</span>{% endif %}</label>
+          {{ bf }}
+        {% endif %}
+        {% if feld.hilfe %}<p class="hilfe">{{ feld.hilfe }}</p>{% endif %}
+        {{ bf.errors }}
+      </div>
+    {% endfor %}
+  </fieldset>
+{% endfor %}
+{% if form.neu %}<div class="nicht-ausfuellen" aria-hidden="true">{{ form.website.label_tag }} {{ form.website }}</div>{{ form.zeit }}{% endif %}
+<script src="{% static 'js/formular.js' %}" defer></script>

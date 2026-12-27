@@ -1,6 +1,7 @@
 # Konzept: Formulare (Daten-Collector)
 
-Stand 24.12.2026, noch nicht umgesetzt. Todo-Punkt **FV-3**.
+Stand 28.12.2026. Todo-Punkt **FV-3**. **Stufe 1 (Kontaktformular) ist umgesetzt** – siehe
+Abschnitt „Umsetzung Stufe 1“ am Ende; Stufe 2 (Pflichtenheft) folgt.
 
 FreiVerein soll Online-Formulare anbieten, deren Aufbau **Administratoren als JSON** festlegen.
 Zwei Anwendungen sind vorgesehen (Festlegung 24.12.2026):
@@ -215,3 +216,28 @@ abrufbar. Das braucht spürbar Arbeitsspeicher und einen weiteren Dienst.
 - Kunden füllen das Pflichtenheft über einen persönlichen Link aus, ein Konto ist nicht nötig.
 - Für den Anfang reicht eine Druckansicht; im Browser lässt sie sich als PDF speichern.
 - Das Hochladen von Dateien ist vorerst nicht vorgesehen, siehe „Später: Dateien hochladen“.
+
+## Umsetzung Stufe 1 (28.12.2026)
+
+Festlegungen aus der Abstimmung, abweichend oder ergänzend zum Vorschlag oben:
+
+- **Ort:** Ein Formular steht unter einer Seite (`Seite.formular`); ausfüllen darf, wer die Seite
+  lesen darf. Ein Formular kann unter mehreren Seiten stehen; es gibt beliebig viele Formulare.
+- **Aufbau:** `Formular.aufbau` als JSON mit Abschnitten, Feldern und Bedingungen (`wenn` mit `ist`
+  oder `enthaelt`); Prüfung in `seiten/formulare.py`, Anzeige mit `static/js/formular.js`,
+  Sichtbarkeit entscheidet der Server. Jede Antwort speichert den Aufbau beim Absenden mit.
+- **Benachrichtigung:** an Adressen und/oder Verteiler, Reply-To = erstes E-Mail-Feld; bei
+  Änderungen die Unterschiede je Feld. **Keine Kopie an die ausfüllende Person.** Ohne Mailversand
+  wird trotzdem gespeichert (`Antwort.benachrichtigt`).
+- **Persönlicher Link:** Vorgangsnummer und `/formular/antwort/<schlüssel>/` nach dem Absenden;
+  ansehen und ändern, bis der Vorstand die Antwort **abschließt** (dann nur lesen). Neuer Link in der
+  Verwaltung macht den alten ungültig. Seite mit `no-store`, `noindex`, `no-referrer`.
+- **Verlauf:** simple_history wie bei Seiten, mit Grund; der Schlüssel steht nicht im Verlauf.
+- **Löschfrist:** je Formular (Voreinstellung 90 Tage), **ab der letzten Änderung**, samt Verlauf;
+  `formulare_aufraeumen` läuft täglich in `fv-web-backup` vor dem Dump.
+- **Datenschutz:** Hinweis mit Löschfrist und Link zur Datenschutzerklärung über dem Knopf, keine
+  Einwilligungs-Checkbox.
+- **Missbrauch:** Honigtopf, Mindestzeit 3 s (signierter Zeitstempel), 10 neue Antworten je Adresse
+  und Stunde, 30 Änderungen je Antwort und Stunde (nur Zwischenspeicher), Längengrenzen.
+- **Verwaltung:** Formulare nur Administratoren (mit Vorschau), Antworten der Vorstand (Aktionen
+  abschließen, wieder öffnen, neuer Link; Werte korrigierbar; Löschen samt Verlauf).

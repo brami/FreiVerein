@@ -1,0 +1,14 @@
+{# Formular unter einer Seite (FV-3). Kontext: formular, formular_form, seite, loeschfrist #}
+<section class="formular formular-seite" id="formular" aria-labelledby="formular-titel">
+  <h2 id="formular-titel">{{ formular.name }}</h2>
+  {% if formular.einleitung %}<p>{{ formular.einleitung|linebreaksbr }}</p>{% endif %}
+  <form method="post" action="{% if seite %}{% url 'formular_absenden' seite.pk %}#formular{% endif %}" class="formular-felder" novalidate>
+    {% csrf_token %}
+    {% with form=formular_form %}{% include "formulare/_felder.html" %}{% endwith %}
+    <p class="hilfe"><span class="pflicht">*</span> Pflichtfeld. Ihre Angaben werden zur Bearbeitung gespeichert und
+      {{ loeschfrist|default:formular.loeschfrist_tage }} Tage nach der letzten Änderung gelöscht.
+      {% if fv_webseite.datenschutz %}Mehr in der <a href="{{ fv_webseite.datenschutz.get_absolute_url }}">Datenschutzerklärung</a>.{% endif %}
+      Nach dem Absenden erhalten Sie einen persönlichen Link, über den Sie Ihre Angaben ansehen und ändern können.</p>
+    <p><button type="submit" class="knopf"{% if not seite %} disabled{% endif %}>Absenden</button></p>
+  </form>
+</section>

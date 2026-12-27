@@ -1,0 +1,15 @@
+{% autoescape off %}{% if aenderungen is not None %}Die Antwort {{ antwort.nummer }} im Formular „{{ antwort.formular.name }}“ wurde über den persönlichen Link geändert.
+
+Geändert:
+{% for text, alt, neu in aenderungen %}
+{{ text }}:
+  vorher: {{ alt }}
+  jetzt:  {{ neu }}
+{% endfor %}{% else %}Neue Antwort {{ antwort.nummer }} im Formular „{{ antwort.formular.name }}“{% if antwort.seite %} (Seite „{{ antwort.seite.titel }}“){% endif %}.
+{% endif %}
+Alle Angaben:
+{% for text, wert in zeilen %}
+{{ text }}: {{ wert }}{% endfor %}
+
+In der Verwaltung: {{ basis }}{% url 'admin:seiten_antwort_change' antwort.pk %}
+{% endautoescape %}

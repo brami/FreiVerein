@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from django.utils import timezone
 from django.contrib.auth.models import Group, User
 
 from seiten.models import Menuepunkt, Seite, Webseite
@@ -81,7 +82,8 @@ def test_startseite_ohne_brotkrumen_mit_stand(client, aufbau):
 def test_stand(client, aufbau):
     einstellen(stand_zeigen=True)
     p = pfadzeile(client.get("/computer").content.decode())
-    assert f'Stand: <time datetime="{aufbau[0].geaendert:%Y-%m-%d}">{aufbau[0].geaendert:%d.%m.%Y}</time>' in p
+    tag = timezone.localtime(aufbau[0].geaendert)          # Lokalzeit, nicht UTC (kurz vor Mitternacht)
+    assert f'Stand: <time datetime="{tag:%Y-%m-%d}">{tag:%d.%m.%Y}</time>' in p
     assert "Brotkrumen" not in p
 
 

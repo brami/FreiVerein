@@ -1364,6 +1364,96 @@ seitenweise an; JavaScript in PDF-Dateien wird nicht ausgeführt. Rechte wie bei
 Anhang (Seite, Stufe, Kreis). Lädt eine HTML-Datei Schriften oder Karten von fremden
 Servern, gehört das in die Datenschutzerklärung.
 
+\subsection{Formulare}\label{sec:formulare}
+
+Formulare (z.\,B. Kontakt, Anmeldung) legen nur \textbf{Administratoren} an:
+\emph{Verwaltung → Formulare}. Der Vorstand wählt beim Bearbeiten einer Seite im Feld
+\emph{Formular} eines aus; es erscheint dann unter dem Text. Ausfüllen darf, wer die
+Seite lesen darf. Ein Formular kann unter mehreren Seiten stehen.
+
+\begin{description}
+  \item[Aufbau] Abschnitte mit Feldern als JSON (Beispiel unten). Die Verwaltung prüft
+        beim Speichern alles und nennt Fehler mit Stelle. \emph{Vorschau} in der Liste
+        zeigt das Formular, ohne dass es abgeschickt werden kann.
+  \item[Empfänger] Adressen (je Zeile oder mit Komma) und/oder ein Verteiler. Jede neue
+        Antwort und jede Änderung über den persönlichen Link geht per E-Mail dorthin;
+        bei Änderungen mit \glqq vorher/jetzt\grqq{} je Feld. \emph{Antworten} im
+        Mailprogramm geht an das erste E-Mail-Feld der Antwort. Eine Kopie an die
+        ausfüllende Person gibt es nicht.
+  \item[Löschfrist] Tage nach der \emph{letzten Änderung} (Voreinstellung 90). Danach
+        löscht \cmd{formulare\_aufraeumen} die Antwort samt Verlauf. Der Befehl läuft
+        täglich in \cmd{fv-web-backup} vor dem Dump; ältere Sicherungen enthalten die
+        Antwort noch bis zum Ende ihrer Aufbewahrung (Abschnitt~\ref{sec:sicherung}) --
+        das gehört so in die Datenschutzerklärung.
+  \item[Aktiv] Abgeschaltet erscheint das Formular auf keiner Seite. Löschen lässt es
+        sich erst, wenn es weder Antworten hat noch unter einer Seite steht.
+\end{description}
+
+\begin{befehl}
+{"abschnitte": [
+  {"titel": "Kontakt", "felder": [
+    {"id": "name",  "art": "text",  "text": "Name", "pflicht": true},
+    {"id": "email", "art": "email", "text": "E-Mail", "pflicht": true},
+    {"id": "anliegen", "art": "auswahl", "text": "Worum geht es?",
+     "optionen": ["Frage", "Mitarbeit", "Sonstiges"]},
+    {"id": "bereiche", "art": "mehrfach", "text": "Wo möchten Sie mitmachen?",
+     "optionen": ["Technik", "Küche"], "wenn": {"feld": "anliegen", "ist": "Mitarbeit"}}
+  ]},
+  {"titel": "Rückruf", "wenn": {"feld": "anliegen", "ist": "Frage"}, "felder": [
+    {"id": "rueckruf", "art": "ja_nein", "text": "Bitte rufen Sie mich zurück"},
+    {"id": "telefon", "art": "telefon", "text": "Telefon", "pflicht": true,
+     "wenn": {"feld": "rueckruf", "ist": true}}
+  ]},
+  {"felder": [{"id": "nachricht", "art": "mehrzeilig", "text": "Nachricht",
+               "hilfe": "Optional"}]}
+]}
+\end{befehl}
+
+\begin{itemize}
+  \item \textbf{Felder:} \cmd{id} (Kleinbuchstaben, Ziffern, \_; eindeutig; bleibt
+        der Schlüssel in den gespeicherten Antworten), \cmd{art}, \cmd{text}
+        (Beschriftung), optional \cmd{pflicht}, \cmd{hilfe}, \cmd{wenn}.
+  \item \textbf{Arten:} \cmd{text} (bis 300 Zeichen), \cmd{mehrzeilig} (bis 5000),
+        \cmd{email}, \cmd{telefon}, \cmd{zahl}, \cmd{datum}, \cmd{auswahl} (eine
+        Option), \cmd{mehrfach} (mehrere), \cmd{ja\_nein}. \cmd{optionen} nur bei
+        \cmd{auswahl} und \cmd{mehrfach}.
+  \item \textbf{Bedingungen:} \cmd{wenn} an Abschnitt oder Feld, mit \cmd{feld} (muss
+        weiter oben stehen) und \cmd{ist} (Option, Text oder \cmd{true}/\cmd{false})
+        bzw. \cmd{enthaelt} (nur bei \cmd{mehrfach}). Im Browser blendet
+        \pfad{static/js/formular.js} um; maßgeblich ist der Server: Ausgeblendete
+        Felder werden weder geprüft noch gespeichert.
+  \item \textbf{Aufbau ändern:} Jede Antwort speichert den Aufbau beim Absenden mit und
+        wird immer danach angezeigt. Neue Felder sind also gefahrlos; eine \cmd{id}
+        sollte man trotzdem nicht umbenennen.
+\end{itemize}
+
+\textbf{Nach dem Absenden} sieht die Person eine Vorgangsnummer (\cmd{2026-0042}) und
+ihren persönlichen Link \cmd{/formular/antwort/<schlüssel>/} (43 Zeichen Zufall).
+Damit kann sie ihre Angaben ansehen und ändern, bis der Vorstand die Antwort
+\emph{abschließt}; danach nur noch lesen. Die Seite wird nicht zwischengespeichert,
+nicht indexiert und sendet keinen Referrer. Der Link wird nicht per E-Mail
+verschickt. \emph{Neuen persönlichen Link erzeugen} in der Verwaltung macht den alten
+ungültig.
+
+\textbf{Verlauf:} Jede Änderung (über den Link, in der Verwaltung, Abschließen) steht
+im Verlauf der Antwort, mit Grund und \glqq vorher → jetzt\grqq{}. Den Schlüssel des
+Links speichert der Verlauf nicht.
+
+\textbf{Schutz vor Missbrauch:} verstecktes Feld (Honigtopf), mindestens 3\,Sekunden
+zwischen Aufruf und Absenden, höchstens 10 neue Antworten je Absender-Adresse und
+Stunde und 30 Änderungen je Antwort und Stunde (Zähler nur im Zwischenspeicher, die
+IP-Adresse wird nicht gespeichert), Längengrenzen je Art.
+
+\textbf{Ohne Mailversand} (\cmd{FV\_MAIL} nicht \cmd{smtp}) werden Antworten trotzdem
+gespeichert; die Spalte \emph{Mail} in der Liste der Antworten zeigt dann ein Kreuz.
+Das gilt auch, wenn der Mailserver beim Absenden nicht erreichbar war (Eintrag im
+Protokoll von \cmd{fv-web}).
+
+\begin{befehl}
+sudo fv-manage formulare_aufraeumen --probelauf   # zeigt nur, was fällig ist
+sudo fv-manage formulare_aufraeumen               # löscht fällige Antworten samt Verlauf
+\end{befehl}
+
 \subsection{Person ohne E-Mail-Versand einladen}
 
 Solange \cmd{FV\_MAIL=datei} gilt, zeigt die Verwaltung beim Einladen den Link an.
