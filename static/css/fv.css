@@ -90,6 +90,15 @@ body.breite-voll { --breite: none; }
   .menue-links.mit-js #seitenmenue-liste.offen { display: block; }
 }
 @media (min-width: 40.01rem) { .menue-links .menue-schalter { display: none; } }
+/* Brotkrumen und Stand (FV-7) */
+.pfadzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+             gap: .3rem 1rem; font-size: .9rem; color: var(--grau); margin-bottom: .8rem; }
+.pfadzeile ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+.pfadzeile li + li::before { content: "›"; margin: 0 .45rem; color: var(--grau); }
+.pfadzeile a { color: var(--akzent); text-decoration: none; }
+.pfadzeile a:hover { text-decoration: underline; }
+.pfadzeile [aria-current="page"] { color: var(--text); }
+.pfadzeile .stand { margin-left: auto; white-space: nowrap; }
 /* Überschriften in der Akzentfarbe (Einstellung der Webseite) */
 .ueberschriften-akzent main h1, .ueberschriften-akzent main h2, .ueberschriften-akzent main h3 { color: var(--akzent); }
 /* Menü der Kopfzeile (FV-2) */

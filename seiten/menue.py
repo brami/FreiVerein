@@ -76,3 +76,28 @@ def menue(user, pfad="", startseite_id=None):
         e.markiere(pfad)
         ergebnis[p.ort].append(e)
     return ergebnis
+
+
+def fuer_anfrage(request, startseite_id=None):
+    """Menü dieser Anfrage – einmal berechnet, für Vorlage und Brotkrumen gemeinsam."""
+    if not hasattr(request, "_fv_menue"):
+        request._fv_menue = menue(getattr(request, "user", None), request.path, startseite_id)
+    return request._fv_menue
+
+
+def brotkrumen(eintraege, titel, mit_aktuelles=False):
+    """Pfad zur aktuellen Seite aus dem Menü (FV-7): Liste von (Beschriftung, Link oder None).
+
+    Gesucht wird in Seitenleiste, Kopfzeile, Kopfzeile rechts, Fußzeile (je nach Reihenfolge);
+    der erste Punkt, der auf diese Seite zeigt, gilt. Steht die Seite nicht im Menü, endet der
+    Pfad mit „Aktuelles“ (bei fester Startseite) und dem Titel. Das letzte Glied hat keinen Link.
+    """
+    for ort in (Menuepunkt.LINKS, Menuepunkt.KOPF, Menuepunkt.RECHTS, Menuepunkt.FUSS):
+        for e in eintraege.get(ort, []):
+            if e.selbst_aktuell:
+                return [(e.beschriftung, None)]
+            for u in e.unterpunkte:
+                if u.selbst_aktuell:
+                    return [(e.beschriftung, e.ziel), (u.beschriftung, None)]
+    pfad = [("Aktuelles", reverse("aktuelles"))] if mit_aktuelles else []
+    return pfad + [(titel, None)]
