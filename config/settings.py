@@ -135,6 +135,13 @@ ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False
 ACCOUNT_LOGIN_ON_PASSWORD_RESET = False
 ACCOUNT_PASSWORD_INPUT_RENDER_VALUE = False
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False   # keine Mail mit Registrierungsangebot an unbekannte Adressen
+# Absender-IP für die Sperre nach Fehlversuchen: Die Anwendung hängt am Unix-Socket von
+# Caddy, REMOTE_ADDR ist dort leer – ohne diese Angabe verweigert allauth jede Anmeldung
+# („Unable to determine client IP address“). Caddy auf diesem Server setzt
+# X-Forwarded-For: direkt am Netz steht dort nur die Absender-IP (1), hinter einem
+# Reverse Proxy (-x) „Absender, Proxy“ (2). Gezählt wird von rechts, vom Absender
+# vorgetäuschte Einträge davor zählen nicht. Setzt setup-server-fv-web.sh.
+ALLAUTH_TRUSTED_PROXY_COUNT = int(env("FV_TRUSTED_PROXY_COUNT", "1"))
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 # allauth sperrt die Zwei-Faktor-Einrichtung, solange eine Adresse „nicht bestätigt“ ist
 # (Schutz bei Selbstregistrierung). Hier gibt es keine Registrierung, die Adressen trägt

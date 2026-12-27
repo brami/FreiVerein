@@ -1062,6 +1062,14 @@ phase_tool() {
   set_kv "$ENVF" FV_ALLOWED_HOSTS "$hosts"
   set_kv "$ENVF" FV_CSRF_TRUSTED_ORIGINS "https://$DOMAIN"
   set_kv "$ENVF" FV_BASIS_URL "https://$DOMAIN"
+  # Absender-IP aus X-Forwarded-For: direkt 1 Eintrag (Caddy hier), hinter Proxy 2 (Proxy + Caddy hier)
+  local proxys=1 proxys_vorher
+  [[ -n "$WEB_PROXY" ]] && proxys=2
+  proxys_vorher="$(getkv "$ENVF" FV_TRUSTED_PROXY_COUNT 2>/dev/null || true)"
+  set_kv "$ENVF" FV_TRUSTED_PROXY_COUNT "$proxys"
+  if [[ "$proxys_vorher" != "$proxys" ]] && app_installed; then
+    systemctl restart fv-web; log "Absender-IP: $proxys Proxy-Stufe(n) – Anwendung neu gestartet."
+  fi
   if [[ -n "$vorher" && "$vorher" != "https://$DOMAIN" ]]; then
     log "Domain geändert: $vorher -> https://$DOMAIN"
     if app_installed; then systemctl restart fv-web; log "Anwendung mit neuer Domain neu gestartet."; fi

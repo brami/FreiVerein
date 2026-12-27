@@ -174,6 +174,14 @@ def test_proxy_modus_firewall_und_status():
     assert '[[ -n "$PUBLIC_IP" ]] && ip4="$PUBLIC_IP"' in MAIL
 
 
+def test_absender_ip_proxy_stufen():
+    """Hinter -x kommen zwei Einträge in X-Forwarded-For an (Proxy + Caddy hier), sonst einer.
+    Ohne die Angabe verweigert allauth jede Anmeldung (REMOTE_ADDR am Unix-Socket leer)."""
+    werkzeug = zwischen(REMOTE, "phase_tool() {\n", "# --------------------------------------------------------------- Phase app")
+    assert 'set_kv "$ENVF" FV_TRUSTED_PROXY_COUNT "$proxys"' in werkzeug
+    assert '[[ -n "$WEB_PROXY" ]] && proxys=2' in werkzeug
+
+
 def test_eigene_mail_adresse_hinter_nat():
     """-J: Mail über eine eigene öffentliche IPv4, Webseite (mta-sts., weitere Domains)
     über -I; Prüfung der ausgehenden Adresse (SNAT) hinter NAT."""
