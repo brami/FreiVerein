@@ -198,6 +198,27 @@ def anhang_variante(request, pk, variante):
 
 
 @require_GET
+def webseite_bild(request, art, name):
+    """Logo und Kopfbild der Webseite (öffentlich). Der Dateiname steht in der Adresse,
+    deshalb darf der Browser sie dauerhaft zwischenspeichern."""
+    from pathlib import Path
+
+    if art not in ("logo", "kopfbild"):
+        raise Http404
+    f = getattr(webseite(), art)
+    if not f or Path(f.name).name != name:
+        raise Http404
+    try:
+        datei = f.open("rb")
+    except FileNotFoundError:
+        raise Http404
+    antwort = FileResponse(datei, content_type="image/png" if name.endswith(".png") else "image/jpeg")
+    antwort["Cache-Control"] = "public, max-age=31536000, immutable"
+    antwort["X-Content-Type-Options"] = "nosniff"
+    return antwort
+
+
+@require_GET
 def gesund(request):
     """Statusprüfung für Installation und Überwachung: Anwendung und Datenbank laufen."""
     with connection.cursor() as c:

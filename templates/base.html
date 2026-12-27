@@ -9,14 +9,24 @@
   <script src="{% static 'js/menue.js' %}" defer></script>
   {% block robots %}{% endblock %}
 </head>
-<body class="breite-{{ fv_webseite.seitenbreite|default:'schmal' }} farbe-{{ fv_webseite.farbschema|default:'rot' }}">
+<body class="breite-{{ fv_webseite.seitenbreite|default:'schmal' }} farbe-{{ fv_webseite.farbschema|default:'rot' }}{% if fv_webseite.ueberschriften_akzent %} ueberschriften-akzent{% endif %}">
   <a class="skip" href="#inhalt">Direkt zum Inhalt</a>
   <header class="kopf">
-    <div class="rahmen">
+    <div class="rahmen kopfzeile">
       <a class="marke" href="{% url 'startseite' %}">
-        <span class="name">{{ fv_webseite.name }}</span>
-        {% if fv_webseite.slogan %}<span class="slogan">{{ fv_webseite.slogan }}</span>{% endif %}
+        {% if fv_webseite.logo_url %}<img class="logo" src="{{ fv_webseite.logo_url }}" alt="{% if not fv_webseite.name_anzeigen %}{{ fv_webseite.name }}{% endif %}">{% endif %}
+        {% if fv_webseite.name_anzeigen or not fv_webseite.logo_url %}<span class="marke-text">
+          <span class="name">{{ fv_webseite.name }}</span>
+          {% if fv_webseite.slogan %}<span class="slogan">{{ fv_webseite.slogan }}</span>{% endif %}
+        </span>{% endif %}
       </a>
+      {% if fv_webseite.kopfbild_url %}<div class="kopfbild"><img src="{{ fv_webseite.kopfbild_url }}" alt=""></div>{% endif %}
+      <div class="kopf-rechts">
+      {% with rechts=fv_menue.rechts %}{% if rechts %}
+      <nav class="menue-rechts" aria-label="Weitere Links">
+        {% for p in rechts %}<a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a>{% endfor %}
+      </nav>
+      {% endif %}{% endwith %}
       <nav class="konto" aria-label="Benutzerkonto">
         {% if user.is_authenticated %}
           <a href="{% url 'konto' %}">{{ user.get_full_name|default:user.username }}</a>
@@ -28,6 +38,7 @@
           <a href="{% url 'account_login' %}">Anmelden</a>
         {% endif %}
       </nav>
+      </div>
     </div>
     {% with kopf=fv_menue.kopf %}{% if kopf %}
     <nav class="menue" id="menue" aria-label="Hauptmenü">
@@ -57,10 +68,40 @@
     {% endif %}{% endwith %}
   </header>
 
-  <main id="inhalt" class="rahmen">
+  {% with links=fv_menue.links %}
+  {% if links %}<div class="rahmen mit-seitenleiste">
+    <aside class="seitenleiste">
+      <nav class="menue-links" id="seitenmenue" aria-label="{% if fv_menue.kopf %}Seitenmenü{% else %}Hauptmenü{% endif %}">
+        <button type="button" class="menue-schalter" aria-expanded="false" aria-controls="seitenmenue-liste" hidden>{% if fv_menue.kopf %}Seitenmenü{% else %}Menü{% endif %}</button>
+        <ul id="seitenmenue-liste">
+          {% for p in links %}
+            <li class="{% if p.kasten %}kasten{% endif %}{% if p.aktuell %} aktuell{% endif %}">
+              {% if p.kasten %}
+                <span class="kasten-titel">{{ p.beschriftung }}</span>
+              {% elif p.ziel %}
+                <a href="{{ p.ziel }}"{% if p.selbst_aktuell %} aria-current="page"{% endif %}{% if p.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ p.beschriftung }}</a>
+              {% else %}
+                <span class="ohne-link">{{ p.beschriftung }}</span>
+              {% endif %}
+              {% if p.unterpunkte and p.kasten or p.unterpunkte and p.aktuell or p.unterpunkte and not p.ziel %}
+                <ul>
+                  {% for u in p.unterpunkte %}
+                    <li><a href="{{ u.ziel }}"{% if u.aktuell %} aria-current="page"{% endif %}{% if u.neues_fenster %} target="_blank" rel="noopener"{% endif %}>{{ u.beschriftung }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </aside>
+  {% endif %}
+  <main id="inhalt"{% if not links %} class="rahmen"{% endif %}>
     {% for m in messages %}<p class="nachricht {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
     {% block inhalt %}{% endblock %}
   </main>
+  {% if links %}</div>{% endif %}
+  {% endwith %}
 
   <footer class="fuss">
     <div class="rahmen">

@@ -145,6 +145,26 @@ class Webseite(models.Model):
         "Eigene Farbe der Kopfzeile", max_length=7, default="#f4f5f7", validators=[farben.pruefe_hex],
         help_text="Nur bei „Eigene Farben“: Hintergrund von Kopf- und Menüzeile – sehr hell wählen.",
     )
+    logo = models.FileField(
+        "Logo", storage=private_storage, upload_to="webseite/", blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "webp"]), pruefe_bild],
+        help_text="Optional: Bild links in der Kopfzeile (JPG, PNG oder WebP, wird auf höchstens "
+                  "800 px verkleinert, Metadaten werden entfernt). Leer: nur der Name als Text.",
+    )
+    kopfbild = models.FileField(
+        "Kopfbild", storage=private_storage, upload_to="webseite/", blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "webp"]), pruefe_bild],
+        help_text="Optional: breites Bildband rechts neben Logo und Name, z. B. 1200 × 120 px. "
+                  "Wird auf dem Telefon ausgeblendet.",
+    )
+    name_anzeigen = models.BooleanField(
+        "Name und Slogan als Text zeigen", default=True,
+        help_text="Ausschalten, wenn das Logo den Namen schon enthält.",
+    )
+    ueberschriften_akzent = models.BooleanField(
+        "Überschriften in der Akzentfarbe", default=False,
+        help_text="Überschriften im Inhalt in der Farbe des Farbschemas statt schwarz.",
+    )
     inhaber = models.CharField(
         "Inhaber", max_length=200, blank=True,
         help_text="Vollständiger Name für die Fußzeile (© …), z. B. mit „e. V.“. Leer = Name.",
@@ -198,7 +218,21 @@ class Webseite(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1   # immer genau ein Eintrag
+        alt = Webseite.objects.filter(pk=1).values("logo", "kopfbild").first() or {}
+        for feld, max_px in (("logo", 800), ("kopfbild", 2400)):
+            f = getattr(self, feld)
+            if f and not getattr(f, "_committed", True):
+                # neu hochgeladen: neu schreiben (ohne Metadaten, verkleinert)
+                from django.core.files.base import ContentFile
+
+                from .bilder import _laden, _speichern
+                daten, endung = _speichern(_laden(f.file), max_px)
+                f.save(f"{feld}-{uuid4().hex[:12]}{endung}", ContentFile(daten), save=False)
         super().save(*args, **kwargs)
+        for feld in ("logo", "kopfbild"):
+            vorher = alt.get(feld)
+            if vorher and vorher != getattr(self, feld).name:
+                private_storage().delete(vorher)
 
     @classmethod
     def aktuell(cls):
@@ -216,6 +250,21 @@ class Webseite(models.Model):
             fehler = farben.fehler_eigene(self.akzentfarbe, self.kopffarbe)
             if fehler:
                 raise ValidationError(fehler)
+
+    def _bild_url(self, feld):
+        f = getattr(self, feld)
+        if not f:
+            return ""
+        # Dateiname im Pfad: neues Bild = neue Adresse (Browser dürfen dauerhaft zwischenspeichern)
+        return reverse("webseite_bild", args=[feld, Path(f.name).name])
+
+    @property
+    def logo_url(self):
+        return self._bild_url("logo")
+
+    @property
+    def kopfbild_url(self):
+        return self._bild_url("kopfbild")
 
     @property
     def eigene_farben(self):
@@ -893,10 +942,18 @@ class Menuepunkt(models.Model):
     Seiten im Menü lassen sich nicht löschen (erst den Menüpunkt entfernen).
     """
 
-    KOPF, FUSS = "kopf", "fuss"
-    ORTE = [(KOPF, "Kopfzeile"), (FUSS, "Fußzeile")]
+    KOPF, RECHTS, LINKS, FUSS = "kopf", "rechts", "links", "fuss"
+    ORTE = [(KOPF, "Kopfzeile"), (RECHTS, "Kopfzeile rechts"), (LINKS, "Seitenleiste"),
+            (FUSS, "Fußzeile")]
+    MIT_UNTERPUNKTEN = (KOPF, LINKS)
 
-    ort = models.CharField("Menü", max_length=4, choices=ORTE, default=KOPF)
+    ort = models.CharField(
+        "Menü", max_length=10, choices=ORTE, default=KOPF,
+        help_text="Kopfzeile: Hauptmenü unter dem Namen. Kopfzeile rechts: kleine Links neben "
+                  "„Anmelden“. Seitenleiste: Menü links neben dem Inhalt (Obermenüs ohne Ziel "
+                  "werden dort zu Kästen mit Überschrift). Fußzeile: Links neben Impressum. "
+                  "Unterpunkte übernehmen den Ort ihres Obermenüs.",
+    )
     beschriftung = models.CharField("Beschriftung", max_length=40)
     seite = models.ForeignKey(
         Seite, verbose_name="Seite", null=True, blank=True, on_delete=models.PROTECT,
@@ -909,8 +966,8 @@ class Menuepunkt(models.Model):
     )
     obermenue = models.ForeignKey(
         "self", verbose_name="Obermenü", null=True, blank=True, on_delete=models.PROTECT,
-        related_name="unterpunkte", limit_choices_to={"obermenue__isnull": True, "ort": KOPF},
-        help_text="Nur Kopfzeile: leer für die oberste Ebene, sonst Unterpunkt dieses Eintrags.",
+        related_name="unterpunkte", limit_choices_to={"obermenue__isnull": True, "ort__in": MIT_UNTERPUNKTEN},
+        help_text="Nur Kopfzeile und Seitenleiste: leer für die oberste Ebene, sonst Unterpunkt dieses Eintrags.",
     )
     reihenfolge = models.PositiveSmallIntegerField(
         "Reihenfolge", default=10, help_text="Kleinere Zahlen stehen weiter vorn.")
@@ -959,25 +1016,35 @@ class Menuepunkt(models.Model):
         if self.stufe_id and self.seite_id:
             fehler["stufe"] = "Bei einer Seite ergibt sich die Sichtbarkeit aus der Seite – bitte leer lassen."
         ohne_ziel = not self.seite_id and not self.adresse
-        if self.ort == self.FUSS:
+        if self.obermenue_id and self.obermenue.ort in self.MIT_UNTERPUNKTEN:
+            self.ort = self.obermenue.ort          # Unterpunkte stehen beim Obermenü
+        if self.ort not in self.MIT_UNTERPUNKTEN:
+            name = self.get_ort_display()
             if self.obermenue_id:
-                fehler["obermenue"] = "Die Fußzeile hat keine Unterpunkte."
+                fehler["obermenue"] = f"Im Menü „{name}“ gibt es keine Unterpunkte."
             if ohne_ziel:
-                fehler["seite"] = "In der Fußzeile braucht jeder Punkt eine Seite oder eine Adresse."
+                fehler["seite"] = f"Im Menü „{name}“ braucht jeder Punkt eine Seite oder eine Adresse."
         if self.obermenue_id:
             if self.pk and self.obermenue_id == self.pk:
                 fehler["obermenue"] = "Ein Menüpunkt kann nicht sein eigenes Obermenü sein."
             elif self.obermenue.obermenue_id:
                 fehler["obermenue"] = "Es gibt nur eine Unterebene – bitte einen Eintrag der obersten Ebene wählen."
-            elif self.obermenue.ort != self.KOPF:
-                fehler["obermenue"] = "Unterpunkte gibt es nur in der Kopfzeile."
+            elif self.obermenue.ort not in self.MIT_UNTERPUNKTEN:
+                fehler["obermenue"] = "Unterpunkte gibt es nur in der Kopfzeile und in der Seitenleiste."
             elif ohne_ziel:
                 fehler["seite"] = "Ein Unterpunkt braucht eine Seite oder eine Adresse."
-        if self.pk and (self.obermenue_id or self.ort == self.FUSS) \
+        if self.pk and (self.obermenue_id or self.ort not in self.MIT_UNTERPUNKTEN) \
                 and Menuepunkt.objects.filter(obermenue_id=self.pk).exists():
-            fehler["obermenue"] = "Dieser Eintrag hat selbst Unterpunkte und muss in der obersten Ebene der Kopfzeile bleiben."
+            fehler["obermenue"] = ("Dieser Eintrag hat selbst Unterpunkte und muss in der obersten Ebene "
+                                   "der Kopfzeile oder der Seitenleiste bleiben.")
         if fehler:
             raise ValidationError(fehler)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # wechselt ein Obermenü zwischen Kopfzeile und Seitenleiste, ziehen die Unterpunkte mit
+        if self.ort in self.MIT_UNTERPUNKTEN:
+            Menuepunkt.objects.filter(obermenue_id=self.pk).exclude(ort=self.ort).update(ort=self.ort)
 
 
 @models.signals.pre_delete.connect

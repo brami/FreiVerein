@@ -22,8 +22,16 @@ Startseite („Willkommen / Wer? / Was?“), Kundenbereich, Suche, Brotkrumen un
    Startseite einen Hinweis mit „+ Neue Seite“ und Link zu den Beiträgen; Löschen ist gesperrt.
    Ist die Seite nicht (mehr) lesbar, zeigt `/` die Beiträge. Ein Menüpunkt zur Startseite zeigt
    auf `/`. Eine vorhandene Kurzadresse `aktuelles` benennt die Migration um.
-2. **FV-5 Menü links und Kopfbild** – Einstellung Menü oben/links; Logo und Kopfbild; Name als Text
-   abschaltbar; optional Überschriften in der Akzentfarbe; dritter Ort „Kopfzeile rechts“.
+2. **FV-5 Menü links und Kopfbild** – umgesetzt, anders als zuerst geplant ohne Schalter „oben/links“:
+   Menüpunkte haben vier Orte – Kopfzeile, Kopfzeile rechts (neben Anmelden), Seitenleiste,
+   Fußzeile. Eine Seitenleiste erscheint, sobald es Punkte dafür gibt; Obermenüs ohne Ziel werden
+   dort zu Kästen mit Überschrift (mehrere Blöcke untereinander), Obermenüs mit Ziel zeigen ihre
+   Unterpunkte nur im eigenen Bereich. Unterpunkte übernehmen den Ort ihres Obermenüs und ziehen
+   beim Wechsel Kopfzeile ↔ Seitenleiste mit. Logo und Kopfbild (freiwillig) werden ohne Metadaten
+   neu geschrieben und unter `/ueber/bild/<art>/<datei>` mit dauerhaftem Zwischenspeicher
+   ausgeliefert (neuer Dateiname je Hochladen). „Name als Text“ und „Überschriften in der
+   Akzentfarbe“ als Schalter. Auf dem Telefon liegen Hauptmenü und Seitenleiste hinter je einem
+   Knopf, das Kopfbild ist ausgeblendet.
 3. **FV-6 Suche** – nur lesbare Seiten, Ausschnitte; zunächst einfache Suche, später PostgreSQL-Volltext.
 4. **FV-7 Brotkrumen und Datum** – aus dem Menü abgeleitet, Datum der letzten Änderung; abschaltbar.
 

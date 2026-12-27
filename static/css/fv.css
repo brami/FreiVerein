@@ -38,6 +38,44 @@ body.breite-voll { --breite: none; }
 .marke .slogan { display: block; color: var(--grau); font-size: .95rem; }
 .konto { display: flex; gap: 1rem; align-items: center; font-size: .95rem; }
 .konto form { margin: 0; }
+/* Kopfzeile mit Logo, Kopfbild und Links rechts (FV-5) */
+.kopf .kopfzeile { flex-wrap: nowrap; }
+.marke { display: flex; align-items: center; gap: .8rem; flex: none; }
+.marke .logo { display: block; max-height: 4rem; max-width: 14rem; width: auto; height: auto; }
+.kopfbild { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; }
+.kopfbild img { display: block; width: 100%; max-height: 5rem; object-fit: cover; object-position: left center; }
+.kopf-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; flex: none; }
+.menue-rechts { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .95rem; }
+.menue-rechts a { color: var(--text); text-decoration: none; }
+.menue-rechts a:hover, .menue-rechts a[aria-current="page"] { color: var(--akzent); }
+@media (max-width: 40rem) {
+  .kopf .kopfzeile { flex-wrap: wrap; }
+  .kopfbild { display: none; }
+  .kopf-rechts { align-items: flex-start; }
+}
+/* Seitenleiste (FV-5): Obermenüs ohne Ziel als Kästen mit Überschrift */
+.mit-seitenleiste { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 2rem; }
+.mit-seitenleiste > main { min-width: 0; }
+.seitenleiste { padding-top: 1.5rem; font-size: .95rem; }
+.menue-links ul { list-style: none; margin: 0; padding: 0; }
+.menue-links > ul > li { margin-bottom: .2rem; }
+.menue-links a, .menue-links .ohne-link { display: block; padding: .2rem .5rem; color: var(--text); text-decoration: none; }
+.menue-links a:hover, .menue-links a[aria-current="page"] { color: var(--akzent); }
+.menue-links a[aria-current="page"] { font-weight: 600; background: var(--hell); }
+.menue-links li li a { padding-left: 1.3rem; }
+.menue-links .kasten { margin: .6rem 0 .8rem; background: var(--hell); padding-bottom: .3rem; }
+.menue-links .kasten li a { padding-left: .7rem; }
+.kasten-titel { display: block; background: var(--akzent); color: #fff; font-weight: 700;
+                text-align: center; padding: .35rem .5rem; margin-bottom: .3rem; }
+@media (max-width: 40rem) {
+  .mit-seitenleiste { display: block; }
+  .seitenleiste { padding-top: .5rem; }
+  .menue-links.mit-js #seitenmenue-liste { display: none; }
+  .menue-links.mit-js #seitenmenue-liste.offen { display: block; }
+}
+@media (min-width: 40.01rem) { .menue-links .menue-schalter { display: none; } }
+/* Überschriften in der Akzentfarbe (Einstellung der Webseite) */
+.ueberschriften-akzent main h1, .ueberschriften-akzent main h2, .ueberschriften-akzent main h3 { color: var(--akzent); }
 /* Menü der Kopfzeile (FV-2) */
 .menue { border-top: 1px solid var(--linie); }
 .kopf .menue .rahmen { display: block; padding-top: 0; padding-bottom: 0; }
