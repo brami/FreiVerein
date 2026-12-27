@@ -4,6 +4,7 @@ from django.db.models import F
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve
+from django.utils.http import content_disposition_header
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
@@ -95,6 +96,39 @@ def kurzadresse(request, pfad):
     return redirect(_mit_anfrage(request, ziel.get_absolute_url()), permanent=True)
 
 
+# HTML-Anhänge: immer im Sandkasten. Die Seite läuft dann in einem eigenen, „fremden“
+# Ursprung – ihre Skripte funktionieren, kommen aber weder an Cookies noch an die
+# Anmeldung noch an andere Seiten der Webseite. Einbetten darf sie nur die Webseite selbst.
+HTML_CSP = ("sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox; "
+            "frame-ancestors 'self'")
+
+# Vor </body> eingefügt (die gespeicherte Datei bleibt unverändert): meldet eingebettet
+# die Höhe an die Seite (static/js/einbetten.js) und öffnet Links in einem neuen Fenster.
+HTML_ZUSATZ = b"""<script>/* FreiVerein: Einbettung */(function(){
+if(window.parent===window)return;
+var t=0;function melden(){var h=Math.ceil(Math.max(document.documentElement.scrollHeight,
+document.body?document.body.scrollHeight:0));parent.postMessage({fvHoehe:h},"*");}
+function spaeter(){clearTimeout(t);t=setTimeout(melden,100);}
+addEventListener("load",melden);addEventListener("resize",spaeter);
+if(window.ResizeObserver){new ResizeObserver(spaeter).observe(document.documentElement);}
+document.addEventListener("click",function(e){var l=e.target.closest&&e.target.closest("a[href]");
+if(!l)return;var h=l.getAttribute("href")||"";if(h.charAt(0)!=="#"&&!/^javascript:/i.test(h)){l.target="_blank";}},true);
+melden();})();</script>"""
+
+
+def _html_ausliefern(a, fh):
+    with fh:
+        daten = fh.read()
+    stelle = daten.lower().rfind(b"</body>")
+    daten = daten[:stelle] + HTML_ZUSATZ + daten[stelle:] if stelle >= 0 else daten + HTML_ZUSATZ
+    antwort = HttpResponse(daten, content_type="text/html")
+    antwort["Content-Security-Policy"] = HTML_CSP
+    antwort["X-Frame-Options"] = "SAMEORIGIN"
+    antwort["Cache-Control"] = "private, no-store"
+    antwort["Content-Disposition"] = content_disposition_header(False, a.dateiname)
+    return antwort
+
+
 def _ausliefern(request, pk, feld):
     a = get_object_or_404(Anhang.objects.select_related("seite"), pk=pk)
     if not rechte.darf_anhang(request.user, a):
@@ -106,6 +140,14 @@ def _ausliefern(request, pk, feld):
         fh = datei.open("rb")
     except FileNotFoundError:
         raise Http404
+    if feld == "datei" and a.ist_html:
+        return _html_ausliefern(a, fh)
+    if a.ist_pdf and request.GET.get("anzeigen"):
+        # „In eigenem Fenster öffnen“: im PDF-Betrachter des Browsers statt herunterladen
+        antwort = FileResponse(fh, as_attachment=False, filename=a.dateiname,
+                               content_type="application/pdf")
+        antwort["Cache-Control"] = "private, no-store"
+        return antwort
     if a.ist_bild:
         # Bilder im Browser anzeigen; zwischenspeichern nur im eigenen Browser
         antwort = FileResponse(fh, as_attachment=False, filename=a.dateiname)

@@ -160,3 +160,12 @@ tr.warnung td { background: #fdf0ee; }
 input[type=search] { padding: .3rem; font: inherit; width: 18rem; max-width: 100%; }
 tr.gesperrt td { color: var(--grau); text-decoration: line-through; }
 tr.gesperrt td:last-child { text-decoration: none; }
+
+/* Eingebettete Anhänge (HTML im Sandkasten, PDF, Bild) */
+.einbettung { margin: 1.5rem 0; }
+.einbettung figcaption { color: var(--grau); font-size: .88rem; margin-top: .3rem; }
+.einbettung-html iframe { display: block; width: 100%; height: 80vh; border: 1px solid var(--linie); background: #fff; }
+.einbettung-bild img { display: block; width: 100%; height: auto; }
+.pdf-ansicht { border: 1px solid var(--linie); padding: .5rem; min-height: 8rem; color: var(--grau); }
+.pdf-ansicht.fehler { min-height: 0; }
+.pdf-seite { display: block; width: 100%; height: auto; margin: 0 auto .5rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); background: #fff; }

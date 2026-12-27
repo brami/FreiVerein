@@ -177,6 +177,7 @@ ANHANG_MAX_BYTES = 20 * 1024 * 1024
 ANHANG_ENDUNGEN = [
     "pdf", "jpg", "jpeg", "png", "gif", "webp",
     "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt",
+    "html", "htm",   # nur im Sandkasten ausgeliefert (eigene Skripte ohne Zugriff auf die Anmeldung)
 ]
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 FILE_UPLOAD_PERMISSIONS = 0o640

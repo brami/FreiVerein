@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titel %}{{ seite.titel }} – {{ fv_webseite.name }}{% endblock %}
 {% block robots %}{% if seite.stufe %}<meta name="robots" content="noindex, nofollow">{% endif %}
@@ -19,6 +20,31 @@
       </figure>
     {% endif %}{% endwith %}
     <div class="text">{{ seite.inhalt|safe }}</div>
+
+    {% with eingebettet=seite.eingebettet %}{% if eingebettet %}
+      {% for a in eingebettet %}
+        <figure class="einbettung einbettung-{{ a.art_einbettung }}">
+          {% if a.art_einbettung == "html" %}
+            {# Sandkasten auch am Fenster selbst (die Antwort setzt ihn zusätzlich als Kopfzeile) #}
+            <iframe class="einbettung-html" src="{{ a.get_absolute_url }}" title="{{ a }}"
+                    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+                    referrerpolicy="same-origin" loading="lazy"></iframe>
+          {% elif a.art_einbettung == "pdf" %}
+            <div class="pdf-ansicht" data-pdf="{{ a.get_absolute_url }}" aria-busy="true" aria-label="{{ a }}">PDF wird geladen …</div>
+          {% else %}
+            <img src="{{ a.bild_url }}" alt="{{ a.bezeichnung|default:seite.titel }}">
+          {% endif %}
+          <figcaption>
+            {% if a.bezeichnung %}{{ a.bezeichnung }} · {% endif %}<a href="{{ a.anzeige_url }}" target="_blank" rel="noopener">In eigenem Fenster öffnen</a>{% if a.art_einbettung == "pdf" %} · <a href="{{ a.get_absolute_url }}">Herunterladen</a>{% endif %}
+            {% if a.kreis %}<span class="marke-stufe">nur Kreis {{ a.kreis.name }}</span>{% endif %}
+          </figcaption>
+        </figure>
+      {% endfor %}
+      {% with arten=seite.einbettung_arten %}
+        {% if "html" in arten %}<script src="{% static 'js/einbetten.js' %}" defer></script>{% endif %}
+        {% if "pdf" in arten %}<script type="module" src="{% static 'js/pdf-ansicht.mjs' %}"></script>{% endif %}
+      {% endwith %}
+    {% endif %}{% endwith %}
 
     {% with galerie=seite.galerie %}{% if galerie %}
       <section class="galerie" aria-label="Bilder">

@@ -56,7 +56,8 @@ class NeueAnhaengeForm(forms.Form):
         label="Dateien und Bilder hinzufügen", required=False,
         help_text="Mehrere auf einmal möglich, je Datei höchstens 20 MB. Bilder (JPG, PNG, WebP) "
                   "erscheinen auf der Seite: das erste bzw. ausgewählte als Titelbild, weitere "
-                  "als Galerie. Standortdaten in Fotos werden automatisch entfernt.",
+                  "als Galerie. Standortdaten in Fotos werden automatisch entfernt. Fertige "
+                  "HTML-Seiten (z. B. eine Reiseplanung mit Karte) erscheinen eingebettet auf der Seite.",
     )
 
     def __init__(self, *args, seite=None, **kwargs):
@@ -84,12 +85,24 @@ class NeueAnhaengeForm(forms.Form):
 class AnhangForm(forms.ModelForm):
     class Meta:
         model = Anhang
-        fields = ["bezeichnung", "titelbild", "kreis"]
-        labels = {"bezeichnung": "Bezeichnung / Bildunterschrift", "kreis": "Nur für Kreis"}
+        fields = ["bezeichnung", "titelbild", "kreis", "einbetten"]
+        labels = {"bezeichnung": "Bezeichnung / Bildunterschrift", "kreis": "Nur für Kreis",
+                  "einbetten": "Einbetten"}
 
     def clean_titelbild(self):
         # Nur Bilder können Titelbild sein
         return self.cleaned_data.get("titelbild") and self.instance.ist_bild
+
+    def clean_einbetten(self):
+        # Office-Dateien u. a. lassen sich nicht einbetten
+        return self.cleaned_data.get("einbetten") and self.instance.einbettbar
+
+    def clean(self):
+        daten = super().clean()
+        if daten.get("einbetten") and daten.get("titelbild"):
+            # eingebettete Bilder stehen auf der Seite selbst, nicht als Titelbild
+            daten["titelbild"] = False
+        return daten
 
 
     def __init__(self, *args, **kwargs):
