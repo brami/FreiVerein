@@ -177,7 +177,7 @@ class ZweiFaktorPflichtMiddleware:
     # Abrufe des Browsers im Hintergrund (Tab-Symbol, robots.txt, Apple-Symbole): nie auf die
     # Einrichtung umleiten – jeder Aufruf der Einrichtungsseite erzeugt ein neues Geheimnis,
     # der gerade angezeigte QR-Code waere damit schon veraltet („falscher Code“).
-    HINTERGRUND = ("/favicon.ico", "/robots.txt", "/apple-touch-icon", "/.well-known/")
+    HINTERGRUND = ("/favicon.ico", "/robots.txt", "/apple-touch-icon", "/.well-known/", "/farben.css")
 
     def __init__(self, get_response):
         self.get_response = get_response

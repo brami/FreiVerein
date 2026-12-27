@@ -197,11 +197,11 @@ def test_pdfjs_mitgeliefert():
 def test_seitenbreite_als_klasse_im_body(client, db):
     from seiten.models import Webseite
 
-    assert 'class="breite-schmal"' in client.get("/").content.decode()
+    assert 'class="breite-schmal ' in client.get("/").content.decode()
     w = Webseite.aktuell()
     w.seitenbreite = "breit"
     w.save()
-    assert 'class="breite-breit"' in client.get("/").content.decode()
+    assert 'class="breite-breit ' in client.get("/").content.decode()
 
 
 def test_seitenbreite_css_vorhanden():

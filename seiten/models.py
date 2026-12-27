@@ -16,6 +16,10 @@ from django.utils.html import strip_tags
 from django.utils.text import Truncator
 from simple_history.models import HistoricalRecords
 
+from . import farben
+
+from . import farben
+
 from .bilder import fassungen, ist_bildname, pruefe_bild
 from .kurzadressen import normalisiere, pruefe_kurzadresse, pruefe_pfad
 from .stufen import OEFFENTLICH
@@ -128,6 +132,19 @@ class Webseite(models.Model):
         help_text="Größte Breite von Kopfzeile und Inhalt. Eingebettete HTML-Seiten und PDF "
                   "nutzen auf großen Bildschirmen ohnehin mehr Platz als der Text.",
     )
+    farbschema = models.CharField(
+        "Farbschema", max_length=10, choices=farben.AUSWAHL, default="rot",
+        help_text="Farbe für Links, Knöpfe, die Linie unter dem Menü und die Kopfzeile.",
+    )
+    akzentfarbe = models.CharField(
+        "Eigene Akzentfarbe", max_length=7, default="#b3141b", validators=[farben.pruefe_hex],
+        help_text="Nur bei „Eigene Farben“: Links, Knöpfe, Linie unter dem Menü. "
+                  "Muss auf Weiß gut lesbar sein (wird geprüft).",
+    )
+    kopffarbe = models.CharField(
+        "Eigene Farbe der Kopfzeile", max_length=7, default="#f4f5f7", validators=[farben.pruefe_hex],
+        help_text="Nur bei „Eigene Farben“: Hintergrund von Kopf- und Menüzeile – sehr hell wählen.",
+    )
     inhaber = models.CharField(
         "Inhaber", max_length=200, blank=True,
         help_text="Vollständiger Name für die Fußzeile (© …), z. B. mit „e. V.“. Leer = Name.",
@@ -183,6 +200,22 @@ class Webseite(models.Model):
     @property
     def fuss(self):
         return self.inhaber or self.name
+
+    def clean(self):
+        super().clean()
+        if self.farbschema == farben.EIGENE and farben.HEX.match(self.akzentfarbe or "") \
+                and farben.HEX.match(self.kopffarbe or ""):
+            fehler = farben.fehler_eigene(self.akzentfarbe, self.kopffarbe)
+            if fehler:
+                raise ValidationError(fehler)
+
+    @property
+    def eigene_farben(self):
+        return self.farbschema == farben.EIGENE
+
+    @property
+    def farben_version(self):
+        return farben.version(self.akzentfarbe, self.kopffarbe)
 
 
 class Kreis(models.Model):

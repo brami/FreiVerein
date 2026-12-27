@@ -441,6 +441,12 @@ class StufeAdmin(admin.ModelAdmin):
 class WebseiteAdmin(admin.ModelAdmin):
     """Name und feste Texte der Webseite – genau ein Eintrag, nur für Administratoren."""
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name in ("akzentfarbe", "kopffarbe"):
+            from django import forms
+            kwargs["widget"] = forms.TextInput(attrs={"type": "color"})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
     def _admin(self, request):
         return request.user.is_active and request.user.is_superuser
 

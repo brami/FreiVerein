@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from . import kurzadressen, rechte
-from .models import Anhang, Seite, Weiterleitung
+from .models import Anhang, Seite, Webseite, Weiterleitung
 
 
 def _verweigert(request):
@@ -261,3 +261,19 @@ def lizenztext(request, teil="programm"):
     if not datei.exists():
         raise Http404
     return HttpResponse(datei.read_text(encoding="utf-8"), content_type="text/plain; charset=utf-8")
+
+
+@require_GET
+def farben_css(request):
+    """Eigene Farben aus Verwaltung → Webseite als Stylesheet (CSP erlaubt keine Inline-Stile).
+    Die Werte sind beim Speichern auf #rrggbb geprüft; ?v= ändert sich mit den Farben."""
+    from . import farben
+
+    w = Webseite.aktuell()
+    css = ""
+    if w.eigene_farben and farben.HEX.match(w.akzentfarbe) and farben.HEX.match(w.kopffarbe):
+        css = f":root {{ --akzent: {w.akzentfarbe}; --hell: {w.kopffarbe}; }}\n"
+    antwort = HttpResponse(css, content_type="text/css; charset=utf-8")
+    antwort["Cache-Control"] = ("public, max-age=31536000, immutable"
+                                if request.GET.get("v") == w.farben_version else "no-cache")
+    return antwort
