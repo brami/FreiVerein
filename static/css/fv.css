@@ -27,10 +27,37 @@ body.breite-mittel { --breite: 64rem; }
 body.breite-breit { --breite: 80rem; }
 body.breite-voll { --breite: none; }
 .rahmen { max-width: var(--rahmen-breite, var(--breite)); margin: 0 auto; padding: 0 1rem; }
-/* Mit Seitenleiste behält der Text seine Breite; die Leiste (12.5rem + 2rem Abstand) kommt
-   links dazu – Kopf, Inhalt und Fuß werden gemeinsam breiter. */
+/* Mit Seitenleiste behält der Text seine Breite. Ist links nicht genug frei, kommt die Leiste
+   (12.5rem + 2rem Abstand) links dazu – Kopf, Inhalt und Fuß werden gemeinsam breiter. */
 body.hat-seitenleiste { --rahmen-breite: calc(var(--breite) + 14.5rem); }
 body.hat-seitenleiste.breite-voll { --rahmen-breite: none; }
+/* Ist links neben der Textspalte genug frei (Fenster >= Seitenbreite + 2 × 14.5rem), steht die
+   Leiste dort: Kopf, Text und Fuß bleiben, wo sie ohne Leiste stehen; eine leere rechte Spalte
+   gleicher Breite hält den Text mittig. Grenzen je Seitenbreite: 52+29, 64+29, 80+29 rem. */
+@media (min-width: 81rem) {
+  body.hat-seitenleiste.breite-schmal {
+    --rahmen-breite: var(--breite);
+    --leiste-rahmen: calc(var(--breite) + 29rem);
+    --leiste-spalten: 12.5rem minmax(0, 1fr) 12.5rem;
+    --einbettung-rechts: max(-40rem, min(0rem, calc((var(--breite) - 100vw) / 2)));
+  }
+}
+@media (min-width: 93rem) {
+  body.hat-seitenleiste.breite-mittel {
+    --rahmen-breite: var(--breite);
+    --leiste-rahmen: calc(var(--breite) + 29rem);
+    --leiste-spalten: 12.5rem minmax(0, 1fr) 12.5rem;
+    --einbettung-rechts: max(-40rem, min(0rem, calc((var(--breite) - 100vw) / 2)));
+  }
+}
+@media (min-width: 109rem) {
+  body.hat-seitenleiste.breite-breit {
+    --rahmen-breite: var(--breite);
+    --leiste-rahmen: calc(var(--breite) + 29rem);
+    --leiste-spalten: 12.5rem minmax(0, 1fr) 12.5rem;
+    --einbettung-rechts: max(-40rem, min(0rem, calc((var(--breite) - 100vw) / 2)));
+  }
+}
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem; }
 
@@ -71,7 +98,8 @@ body.hat-seitenleiste.breite-voll { --rahmen-breite: none; }
   .kopf-rechts { align-items: flex-start; }
 }
 /* Seitenleiste (FV-5): Obermenüs ohne Ziel als Kästen mit Überschrift */
-.mit-seitenleiste { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 2rem; }
+.mit-seitenleiste { display: grid; grid-template-columns: var(--leiste-spalten, 12.5rem minmax(0, 1fr)); gap: 2rem;
+                    max-width: var(--leiste-rahmen, var(--rahmen-breite, var(--breite))); }
 .mit-seitenleiste > main { min-width: 0; }
 .seitenleiste { padding-top: 1.5rem; font-size: .95rem; }
 .menue-links ul { list-style: none; margin: 0; padding: 0; }
@@ -267,7 +295,7 @@ tr.gesperrt td:last-child { text-decoration: none; }
 /* Mit Seitenleiste nur nach rechts breiter (bis zum Fensterrand, höchstens 40rem mehr),
    damit nichts über die Leiste ragt. */
 body.hat-seitenleiste .einbettung-html, body.hat-seitenleiste .einbettung-pdf {
-  margin-inline: 0 max(-40rem, min(0rem, calc((var(--breite) + 14.5rem - 100vw) / 2)));
+  margin-inline: 0 var(--einbettung-rechts, max(-40rem, min(0rem, calc((var(--breite) + 14.5rem - 100vw) / 2))));
 }
 body.hat-seitenleiste.breite-voll .einbettung-html, body.hat-seitenleiste.breite-voll .einbettung-pdf {
   margin-inline: 0;
