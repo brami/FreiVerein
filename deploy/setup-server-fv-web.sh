@@ -1441,7 +1441,23 @@ SQL
   ls -1dt "$BASE"/releases/*/ | tail -n +4 | xargs -r rm -rf
   log "Versionen: $(ls -1t "$BASE/releases" | paste -sd ' ')"
 
-  local code
+  local code ziel
+  if [[ -n "$WEB_PROXY" ]]; then
+    # Hinter einem Reverse Proxy: TLS und Zertifikat liegen beim Proxy, Caddy hier spricht
+    # nur HTTP. Die öffentliche Adresse ist von innen oft nicht erreichbar (kein Hairpin-NAT)
+    # – also Caddy und Anwendung lokal prüfen. Ohne "https" vom Proxy leitet die Anwendung
+    # auf https:// um; diese Umleitung zeigt, dass beide antworten.
+    read -r code ziel < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' --max-time 15 \
+      -H "Host: $DOMAIN" "http://127.0.0.1/gesund/" || true)
+    if [[ "$code" == 200 || ( "$code" == 301 && "$ziel" == "https://$DOMAIN/gesund/" ) ]]; then
+      log "Caddy und Anwendung antworten (hinter Reverse Proxy $WEB_PROXY)."
+      log "Öffentlich prüfen, z. B. vom eigenen Rechner: curl -sI https://$DOMAIN/gesund/"
+    else
+      log "HINWEIS: Caddy/Anwendung antworten lokal nicht wie erwartet (HTTP ${code:-–}${ziel:+ → $ziel})."
+      log "Protokolle: journalctl -u caddy -u fv-web -n 50"
+    fi
+    return 0
+  fi
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/gesund/" || true)
   if [[ "$code" == 200 ]]; then log "https://$DOMAIN/gesund/: in Ordnung."
   else log "HINWEIS: https://$DOMAIN noch nicht erreichbar (HTTP ${code:-–}). Meist fehlt noch das Zertifikat (DNS prüfen)."; fi
