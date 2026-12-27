@@ -867,7 +867,7 @@ ping_url /start
 STAMP="$(date +%Y%m%d-%H%M%S)"
 f="$DIR/$STAMP-fvweb.dump"
 runuser -u postgres -- pg_dump --format=custom --compress=9 fvweb > "$f.part"
-runuser -u postgres -- pg_restore --list "$f.part" >/dev/null
+pg_restore --list "$f.part" >/dev/null   # als root: postgres darf $DIR nicht lesen
 mv "$f.part" "$f"; chmod 600 "$f"
 log "Dump: $f ($(du -h "$f" | cut -f1))"
 find "$DIR" -maxdepth 1 -name '*-fvweb.dump' -mtime +"$(getkv BACKUP_LOCAL_DAYS)" -print -delete | sed 's/^/gelöscht: /'
@@ -1058,7 +1058,7 @@ phase_tool() {
   # Domain in den Einstellungen der Anwendung (bei jedem Lauf, auch mit -U)
   local hosts="$DOMAIN" vorher
   [[ "$WITH_WWW" == 1 ]] && hosts="$DOMAIN,www.$DOMAIN"
-  vorher="$(getkv "$ENVF" FV_BASIS_URL)"
+  vorher="$(getkv "$ENVF" FV_BASIS_URL 2>/dev/null || true)"   # Erstinstallation: noch nicht gesetzt
   set_kv "$ENVF" FV_ALLOWED_HOSTS "$hosts"
   set_kv "$ENVF" FV_CSRF_TRUSTED_ORIGINS "https://$DOMAIN"
   set_kv "$ENVF" FV_BASIS_URL "https://$DOMAIN"
