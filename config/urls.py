@@ -57,6 +57,7 @@ urlpatterns = [
     path("konto/", include("allauth.urls")),
     path("anmelden/", RedirectView.as_view(pattern_name="account_login", query_string=True)),
     path("gesund/", views.gesund, name="gesund"),
+    path("farben.css", views.farben_css, name="farben_css"),
     # Überwachung wie im Wehrkalender: Lebenszeichen und Gesamtzustand (JSON)
     path("health/live", views.health_live, name="health_live"),
     path("health/live/", views.health_live),
