@@ -244,10 +244,11 @@ def kontext(request):
     from .menue import menue
 
     user = getattr(request, "user", None)
+    w = webseite()
     return {
         "fv_darf_bearbeiten": rechte.darf_bearbeiten(user),
-        "fv_webseite": webseite(),
+        "fv_webseite": w,
         "fv_quellcode": settings.FV_QUELLCODE_URL,
         # erst abgefragt, wenn eine Vorlage das Menü verwendet (nicht in der Verwaltung)
-        "fv_menue": SimpleLazyObject(lambda: menue(user, request.path)),
+        "fv_menue": SimpleLazyObject(lambda: menue(user, request.path, w.startseite_id)),
     }

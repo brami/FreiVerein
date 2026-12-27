@@ -6,6 +6,11 @@
   {% if kanonisch %}<link rel="canonical" href="{{ kanonisch }}">{% endif %}{% endblock %}
 
 {% block inhalt %}
+  {% if ist_startseite and darf_bearbeiten %}
+    <p class="aktionen oben">Diese Seite ist die Startseite. Die Beiträge stehen unter
+      <a href="{% url 'aktuelles' %}">Aktuelles</a>
+      · <a class="knopf" href="{% url 'seite_neu' %}">+ Neue Seite</a></p>
+  {% endif %}
   <article class="seite">
     <p class="meta">
       <time datetime="{{ seite.datum|date:'Y-m-d' }}">{{ seite.datum|date:"j. F Y" }}</time>
@@ -73,7 +78,7 @@
         <a href="{% url 'seite_bearbeiten' seite.pk %}">Bearbeiten</a>
         · <a href="{% url 'seite_verlauf' seite.pk %}">Versionsverlauf</a>
         · <a href="{% url 'newsletter_neu' seite.pk %}">Als Newsletter versenden</a>
-        · <a href="{% url 'seite_loeschen' seite.pk %}">Löschen</a>
+        {% if not ist_startseite %}· <a href="{% url 'seite_loeschen' seite.pk %}">Löschen</a>{% endif %}
       </p>
     {% endif %}
   </article>

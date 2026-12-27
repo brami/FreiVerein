@@ -10,7 +10,14 @@
   {% with n=seite.anhaenge.count %}
     {% if n %}<p>Dabei {% if n == 1 %}wird auch 1 Anhang{% else %}werden auch {{ n }} Anhänge{% endif %} endgültig gelöscht.</p>{% endif %}
   {% endwith %}
-  {% if im_menue %}
+  {% if ist_startseite %}
+    <div class="hinweis-kasten">
+      <p><strong>Diese Seite ist die Startseite und kann deshalb nicht gelöscht werden.</strong></p>
+      <p>Ein Administrator kann in der Verwaltung unter „Einstellungen der Webseite“ eine andere
+         Startseite wählen oder die Einstellung leeren.</p>
+    </div>
+    <p><a href="{{ seite.get_absolute_url }}">Zurück zur Seite</a></p>
+  {% elif im_menue %}
     <div class="hinweis-kasten">
       <p><strong>Diese Seite steht im Menü und kann deshalb nicht gelöscht werden:</strong></p>
       <ul>{% for m in im_menue %}

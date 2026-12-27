@@ -35,13 +35,16 @@ class Eintrag:
         return self.aktuell
 
 
-def menue(user, pfad=""):
-    """{"kopf": [Eintrag …], "fuss": [Eintrag …]} mit dem, was diese Person sehen darf."""
+def menue(user, pfad="", startseite_id=None):
+    """{"kopf": [Eintrag …], "fuss": [Eintrag …]} mit dem, was diese Person sehen darf.
+    Ein Punkt zur Startseite (FV-4) zeigt auf „/“."""
     rang = rechte.stufe_von(user)
 
     def ziel(p):
         if p.seite_id:
-            return p.seite.get_absolute_url() if rechte.darf_lesen(user, p.seite) else False
+            if not rechte.darf_lesen(user, p.seite):
+                return False
+            return "/" if p.seite_id == startseite_id else p.seite.get_absolute_url()
         if p.stufe_id and rang < p.stufe.rang:
             return False
         return p.adresse or None

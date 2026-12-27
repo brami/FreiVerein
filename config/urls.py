@@ -32,6 +32,7 @@ admin.site.password_change = lambda request, extra_context=None: redirect("accou
 
 urlpatterns = [
     path("", views.startseite, name="startseite"),
+    path("aktuelles/", views.aktuelles, name="aktuelles"),
     path("seite/<int:pk>/", views.seite, name="seite"),
     path("anhang/<int:pk>/", views.anhang, name="anhang"),
     path("anhang/<int:pk>/<slug:variante>/", views.anhang_variante, name="anhang_variante"),
