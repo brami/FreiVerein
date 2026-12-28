@@ -231,7 +231,8 @@ Festlegungen aus der Abstimmung, abweichend oder ergänzend zum Vorschlag oben:
   wird trotzdem gespeichert (`Antwort.benachrichtigt`).
 - **Persönlicher Link:** Vorgangsnummer und `/formular/antwort/<schlüssel>/` nach dem Absenden;
   ansehen und ändern, bis der Vorstand die Antwort **abschließt** (dann nur lesen). Neuer Link in der
-  Verwaltung macht den alten ungültig. Seite mit `no-store`, `noindex`, `no-referrer`.
+  Verwaltung macht den alten ungültig. Seite mit `no-store`, `noindex` und `Referrer-Policy: same-origin` (nicht `no-referrer`: dann
+  senden Browser beim Speichern `Origin: null`, und die CSRF-Prüfung lehnt ab).
 - **Verlauf:** simple_history wie bei Seiten, mit Grund; der Schlüssel steht nicht im Verlauf.
 - **Löschfrist:** je Formular (Voreinstellung 90 Tage), **ab der letzten Änderung**, samt Verlauf;
   `formulare_aufraeumen` läuft täglich in `fv-web-backup` vor dem Dump.
