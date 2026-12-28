@@ -181,7 +181,7 @@ def test_absenden_speichert_und_benachrichtigt(client, seite):
     html = r.content.decode()
     assert "Vielen Dank" in html and a.nummer in html
     assert f"https://verein.example/formular/antwort/{a.schluessel}/" in html
-    assert r["Cache-Control"] == "no-store" and r["Referrer-Policy"] == "no-referrer"
+    assert r["Cache-Control"] == "no-store" and r["Referrer-Policy"] == "same-origin"
     assert "noindex" in html
     assert "Vielen Dank" not in client.get(a.get_absolute_url()).content.decode()   # nur einmal
 
@@ -458,3 +458,20 @@ def test_uebersicht_beim_anlegen(client):
     client.force_login(person("root", is_superuser=True, is_staff=True))
     html = client.get(reverse("admin:seiten_formular_add")).content.decode()
     assert "Erscheint nach dem ersten Speichern" in html
+
+
+@pytest.mark.parametrize("origin, status", [("https://verein.example", 302), ("null", 403)])
+def test_link_speichern_mit_csrf_wie_im_browser(settings, antwort, origin, status):
+    """Wie ein echter Browser über HTTPS: Mit der Herkunft der Seite (same-origin) wird gespeichert.
+    „Origin: null“ schicken Browser bei Referrer-Policy no-referrer – das lehnt CSRF ab."""
+    from django.test import Client
+    settings.ALLOWED_HOSTS = ["verein.example"]
+    c = Client(enforce_csrf_checks=True, HTTP_HOST="verein.example")
+    url = antwort.get_absolute_url()
+    r = c.get(url, secure=True)
+    assert r["Referrer-Policy"] == "same-origin" and 'content="no-referrer"' not in r.content.decode()
+    r = c.post(url, {"csrfmiddlewaretoken": r.cookies["csrftoken"].value, "f_name": "Erika M.",
+                     "f_email": "erika@example.org", "f_anliegen": "Frage"}, secure=True, HTTP_ORIGIN=origin)
+    assert r.status_code == status
+    antwort.refresh_from_db()
+    assert (antwort.werte["name"] == "Erika M.") == (status == 302)

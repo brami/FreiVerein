@@ -149,7 +149,9 @@ def antwort(request, schluessel):
         "mails": mails_werden_verschickt(),
     }, status=400 if form is not None and form.errors else 200)
     antwort_seite["Cache-Control"] = "no-store"
-    antwort_seite["Referrer-Policy"] = "no-referrer"
+    # same-origin: fremde Seiten erfahren den Link nicht. Nicht „no-referrer“ – dann senden Browser
+    # beim Speichern „Origin: null“ und die CSRF-Prüfung lehnt ab.
+    antwort_seite["Referrer-Policy"] = "same-origin"
     return antwort_seite
 
 
