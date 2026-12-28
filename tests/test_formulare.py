@@ -1,5 +1,6 @@
 """Tests für Formulare unter Seiten (FV-3 Stufe 1)."""
 
+import json
 from datetime import date, timedelta
 
 import pytest
@@ -408,3 +409,52 @@ def test_aufraeumen_frist_je_formular(antwort, formular):
     Antwort.objects.filter(pk=antwort.pk).update(geaendert=timezone.now() - timedelta(days=91))
     call_command("formulare_aufraeumen")
     assert Antwort.objects.exists()
+
+
+# --- Aufbau in der Verwaltung: eingerückt und als Übersicht ---------------------
+
+def test_uebersicht_zeilen():
+    z = formulare.uebersicht(AUFBAU)
+    assert z[0] == ("Kontakt", "Name", "name", "text", "", True, "")
+    assert z[3][6] == "wenn „Anliegen“ = „Mitarbeit“"
+    assert z[4][6] == "wenn „Bereiche“ enthält „Technik“"
+    assert z[5][0] == "Rückruf" and z[5][6] == "Abschnitt nur wenn „Anliegen“ = „Frage“"
+    assert z[6][6] == "wenn „Bitte zurückrufen“ = ja"
+    assert z[7][0] == "(Abschnitt 3)"
+    assert z[2][4] == "Frage, Mitarbeit"
+
+
+def test_aufbau_eingerueckt_und_uebersicht(client, formular):
+    client.force_login(person("root", is_superuser=True, is_staff=True))
+    url = reverse("admin:seiten_formular_change", args=[formular.pk])
+    html = client.get(url).content.decode()
+    assert '{\n  &quot;abschnitte&quot;: [\n    {' in html               # eingerückt, nicht eine Zeile
+    assert "Rückruf" in html and "\\u00fc" not in html                  # Umlaute lesbar
+    assert 'class="formular-uebersicht"' in html
+    assert "wenn „Bereiche“ enthält „Technik“" in html and "<td>immer</td>" in html
+    # Speichern ohne Änderung lässt den Aufbau gleich
+    daten = {"name": formular.name, "aktiv": "on", "aufbau": json.dumps(AUFBAU, indent=2),
+             "empfaenger": formular.empfaenger, "loeschfrist_tage": "90", "einleitung": ""}
+    assert client.post(url, daten).status_code == 302
+    formular.refresh_from_db()
+    assert formular.aufbau == AUFBAU
+
+
+def test_aufbau_tippfehler_bleibt_stehen(client, formular):
+    client.force_login(person("root", is_superuser=True, is_staff=True))
+    url = reverse("admin:seiten_formular_change", args=[formular.pk])
+    r = client.post(url, {"name": "Kontakt", "aufbau": '{"abschnitte": [', "loeschfrist_tage": "90"})
+    assert r.status_code == 200 and "{&quot;abschnitte&quot;: [" in r.content.decode()
+
+
+def test_uebersicht_zeigt_fehler_eines_alten_aufbaus(client, formular):
+    Formular.objects.filter(pk=formular.pk).update(aufbau={"abschnitte": []})
+    client.force_login(person("root", is_superuser=True, is_staff=True))
+    html = client.get(reverse("admin:seiten_formular_change", args=[formular.pk])).content.decode()
+    assert 'class="errorlist"' in html and "mindestens einem Abschnitt" in html
+
+
+def test_uebersicht_beim_anlegen(client):
+    client.force_login(person("root", is_superuser=True, is_staff=True))
+    html = client.get(reverse("admin:seiten_formular_add")).content.decode()
+    assert "Erscheint nach dem ersten Speichern" in html

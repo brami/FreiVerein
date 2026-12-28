@@ -275,3 +275,42 @@ def unterschiede(aufbau, alt, neu):
             f = namen.get(fid, {"art": "text", "text": fid})
             ergebnis.append((f["text"], anzeigewert(f, alt.get(fid)), anzeigewert(f, neu.get(fid))))
     return ergebnis
+
+
+# --- Übersicht für die Verwaltung ------------------------------------------------
+
+def _wert_text(wert):
+    if wert is True:
+        return "ja"
+    if wert is False:
+        return "nein"
+    return f"„{wert}“"
+
+
+def _bedingung_text(wenn, namen):
+    if not wenn:
+        return ""
+    ziel = namen.get(wenn.get("feld"), {}).get("text", wenn.get("feld"))
+    if "enthaelt" in wenn:
+        return f"„{ziel}“ enthält {_wert_text(wenn['enthaelt'])}"
+    return f"„{ziel}“ = {_wert_text(wenn.get('ist'))}"
+
+
+def uebersicht(aufbau):
+    """Zeilen für die Tabelle unter dem Aufbau: (abschnitt, text, id, art, optionen, pflicht, bedingung).
+
+    Abschnittsbedingungen stehen beim ersten Feld des Abschnitts. Wirft ValidationError wie
+    pruefe_aufbau, damit die Verwaltung statt einer schiefen Tabelle die Fehler zeigt.
+    """
+    pruefe_aufbau(aufbau)
+    namen = feld_namen(aufbau)
+    zeilen_ = []
+    for a_nr, abschnitt in enumerate(aufbau["abschnitte"], 1):
+        titel = abschnitt.get("titel") or f"(Abschnitt {a_nr})"
+        a_bed = _bedingung_text(abschnitt.get("wenn"), namen)
+        for f_nr, feld in enumerate(abschnitt["felder"]):
+            bed = [b for b in (f"Abschnitt nur wenn {a_bed}" if a_bed and f_nr == 0 else "",
+                               f"wenn {_bedingung_text(feld.get('wenn'), namen)}" if feld.get("wenn") else "") if b]
+            zeilen_.append((titel if f_nr == 0 else "", feld["text"], feld["id"], feld["art"],
+                            ", ".join(feld.get("optionen", [])), bool(feld.get("pflicht")), "; ".join(bed)))
+    return zeilen_

@@ -1372,9 +1372,12 @@ Formulare (z.\,B. Kontakt, Anmeldung) legen nur \textbf{Administratoren} an:
 Seite lesen darf. Ein Formular kann unter mehreren Seiten stehen.
 
 \begin{description}
-  \item[Aufbau] Abschnitte mit Feldern als JSON (Beispiel unten). Die Verwaltung prüft
-        beim Speichern alles und nennt Fehler mit Stelle. \emph{Vorschau} in der Liste
-        zeigt das Formular, ohne dass es abgeschickt werden kann.
+  \item[Aufbau] Abschnitte mit Feldern als JSON (Beispiel unten), in der Verwaltung
+        eingerückt angezeigt. Die Verwaltung prüft beim Speichern alles und nennt Fehler
+        mit Stelle. Darunter steht als \emph{Übersicht} eine Tabelle des gespeicherten
+        Aufbaus: Abschnitt, Feld, \cmd{id}, Art, Optionen, Pflicht und wann das Feld
+        erscheint. \emph{Vorschau} in der Liste zeigt das Formular, ohne dass es
+        abgeschickt werden kann.
   \item[Empfänger] Adressen (je Zeile oder mit Komma) und/oder ein Verteiler. Jede neue
         Antwort und jede Änderung über den persönlichen Link geht per E-Mail dorthin;
         bei Änderungen mit \glqq vorher/jetzt\grqq{} je Feld. \emph{Antworten} im
