@@ -30,6 +30,8 @@ Nummern werden nicht neu vergeben.
     oben rechts aufklappbar (Name ▾: Konto, Newsletter, Mail, Verwaltung, Abmelden)
   - Offen daraus: Bildschirmfotos der Kopfzeile in beiden Anleitungen (`04b`, `v03b`) erneuern
 - [x] **FV-7** Brotkrumen aus dem Menü und „Stand: <letzte Änderung>“, beides abschaltbar – 27.12.2026, #54
+- [x] **Drupal-Übernahme**: `drupal-export.sh` mit Medien, privaten Dateien, Tags und Zugriffsregeln;
+  Befehl `drupal_importieren` (Plan als JSON, Probelauf, wiederholbar), alte Adressen mit Umlauten – 01.01.2027
 - [x] **FV-3 Stufe 1** Formulare unter Seiten: Aufbau als JSON mit Bedingungen, Benachrichtigung
   mit Änderungen, persönlicher Link mit Vorgangsnummer (ändern bis „abgeschlossen“), Verlauf,
   Löschfrist ab letzter Änderung – 28.12.2026, #58

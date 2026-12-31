@@ -1343,6 +1343,57 @@ Fehlerhafte Zeilen (Seite fehlt, Adresse von der Webseite belegt, schon Kurzadre
 nennt der Befehl und überspringt sie; vorhandene Weiterleitungen derselben Adresse werden
 umgestellt.
 
+\subsection{Übernahme aus Drupal}\label{sec:drupal}
+
+Für den Umstieg von Drupal gibt es zwei Werkzeuge: \pfad{scripts/drupal-export.sh} liest
+die alte Seite aus (ändert dort nichts), \cmd{drupal\_importieren} übernimmt das Ergebnis.
+
+\textbf{1. Export auf dem Drupal-Server} (als root):
+\begin{befehl}
+sudo bash drupal-export.sh            # Drupal-Verzeichnis wird gesucht, sonst -r <verzeichnis>
+\end{befehl}
+Ergebnis in \pfad{/root/drupal-export-<zeit>/}: \pfad{sicherung/} (Datenbank, öffentliche
+und private Dateien, \pfad{settings.php} -- aufbewahren, \emph{nicht} weitergeben) und
+\pfad{inhalte.tar.gz} für die Übernahme. Es enthält Texte, Dateien \emph{aller} Seiten (auch
+private Anhänge wie Protokolle), Schlagworte (Tags) und Zugriffsregeln je Seite, Adressen und
+Menüs -- keine Benutzerkonten. Trotzdem vertraulich behandeln. \pfad{uebersicht.txt} zeigt je
+Seite Tags und Anhänge; \glqq veröffentlicht\grqq{} heißt in Drupal nicht \glqq für alle
+sichtbar\grqq{}.
+
+\textbf{2. Plan} (JSON, optional): welche Stufe eine Seite bekommt (je Seite oder über die
+Tags; ohne beides die Standard-Stufe, voreingestellt \emph{Mitglieder}), Korrekturen in
+Titeln und Texten, weggelassene Seiten, Kurzadressen, Impressum/Datenschutz, Startseite,
+Menüpunkte und zusätzliche Weiterleitungen. Aufbau und Beispiel stehen am Anfang von
+\pfad{seiten/management/commands/drupal\_importieren.py}; Seiten werden mit ihrer
+Drupal-Nummer genannt. Sind einer Seite mehrere Tags zugeordnet, gilt die strengste Stufe.
+
+\textbf{3. Übernahme} auf dem FreiVerein-Server:
+\begin{befehl}
+mkdir /tmp/drupal && tar -xzf inhalte.tar.gz -C /tmp/drupal
+sudo fv-manage drupal_importieren /tmp/drupal --plan plan.json --probelauf   # nur anzeigen
+sudo fv-manage drupal_importieren /tmp/drupal --plan plan.json
+rm -r /tmp/drupal
+\end{befehl}
+
+\begin{itemize}
+  \item \textbf{Seiten} mit Titel, Datum (Erstellung in Drupal) und Text; Reste des Editors
+        (leere Absätze, \cmd{data-}Attribute) werden entfernt, Entwürfe ausgelassen.
+  \item \textbf{Anhänge} wie beim Hochladen: Bilder ohne Metadaten neu geschrieben, Symbole
+        der Drupal-Medien ausgelassen. Links im Text auf Drupal-Dateien
+        (\cmd{/system/files/…}) und alte Seiten (\cmd{/node/12}, Aliase) zeigen danach auf
+        Anhang bzw. neue Seite.
+  \item \textbf{Weiterleitungen} für \cmd{node/<nr>} und jede alte Adresse
+        (Abschnitt~\ref{sec:weiterleitungen}); Großschreibung spielt keine Rolle, Umlaute
+        (\cmd{/datenschutzerklärung}) werden kodiert gespeichert. Adressen weggelassener Seiten
+        antworten mit \glqq gibt es nicht mehr\grqq{} (410).
+  \item \textbf{Wiederholen} ist gefahrlos: Ein zweiter Lauf erkennt übernommene Seiten an
+        \cmd{node/<nr>} und aktualisiert sie (auch von Hand geänderte -- also vor der Nacharbeit
+        abschließen); Anhänge gleichen Namens werden nicht doppelt angelegt.
+  \item Jede Seite erhält im Verlauf den Grund \glqq aus Drupal übernommen (node/<nr>)\grqq{}.
+  \item Hinweise am Ende nennen fehlende Dateien, Seiten ohne Text, nicht zugeordnete Tags und
+        nicht mögliche Adressen.
+\end{itemize}
+
 \subsection{Eingebettete Anhänge (HTML, PDF)}\label{sec:einbetten}
 
 Der Vorstand kann Anhänge mit \emph{Einbetten} direkt auf einer Seite zeigen.
