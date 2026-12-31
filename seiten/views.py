@@ -1,4 +1,7 @@
+from urllib.parse import quote
+
 from django.conf import settings
+
 from django.db import connection
 from django.db.models import F
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -134,7 +137,9 @@ def kurzadresse(request, pfad):
     if s is not None:
         return _seite_zeigen(request, s)
 
-    w = Weiterleitung.objects.filter(pfad=norm).first()
+    # Alte Adressen mit Umlauten sind %-kodiert gespeichert (datenschutzerkl%c3%a4rung)
+    kodiert = kurzadressen.normalisiere(quote(norm, safe="/"))
+    w = Weiterleitung.objects.filter(pfad__in={norm, kodiert}).first()
     if w is None:
         raise Http404
     Weiterleitung.objects.filter(pk=w.pk).update(aufrufe=F("aufrufe") + 1, zuletzt=timezone.now())
