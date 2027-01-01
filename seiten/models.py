@@ -18,8 +18,6 @@ from simple_history.models import HistoricalRecords
 
 from . import farben
 
-from . import farben
-
 from .bilder import fassungen, ist_bildname, pruefe_bild
 from .kurzadressen import normalisiere, pruefe_kurzadresse, pruefe_pfad
 from .stufen import OEFFENTLICH
@@ -157,6 +155,13 @@ class Webseite(models.Model):
         help_text="Optional: breites Bildband rechts neben Logo und Name, z. B. 1200 × 120 px. "
                   "Wird auf dem Telefon ausgeblendet.",
     )
+    favicon = models.FileField(
+        "Favicon", storage=private_storage, upload_to="webseite/", blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=["png", "jpg", "jpeg", "webp"]), pruefe_bild],
+        help_text="Optional: kleines Symbol im Browser-Tab und für Lesezeichen (PNG, am besten "
+                  "quadratisch, mindestens 180 px, z. B. 512 × 512). Daraus entstehen /favicon.ico "
+                  "und das Symbol für Smartphones.",
+    )
     name_anzeigen = models.BooleanField(
         "Name und Slogan als Text zeigen", default=True,
         help_text="Ausschalten, wenn Logo oder Kopfbild den Namen schon enthalten.",
@@ -231,18 +236,21 @@ class Webseite(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1   # immer genau ein Eintrag
-        alt = Webseite.objects.filter(pk=1).values("logo", "kopfbild").first() or {}
-        for feld, max_px in (("logo", 800), ("kopfbild", 2400)):
+        alt = Webseite.objects.filter(pk=1).values("logo", "kopfbild", "favicon").first() or {}
+        for feld, max_px in (("logo", 800), ("kopfbild", 2400), ("favicon", 512)):
             f = getattr(self, feld)
             if f and not getattr(f, "_committed", True):
                 # neu hochgeladen: neu schreiben (ohne Metadaten, verkleinert)
                 from django.core.files.base import ContentFile
 
-                from .bilder import _laden, _speichern
-                daten, endung = _speichern(_laden(f.file), max_px)
+                from .bilder import _laden, _speichern, favicon_quadrat
+                if feld == "favicon":
+                    daten, endung = favicon_quadrat(_laden(f.file), max_px), ".png"
+                else:
+                    daten, endung = _speichern(_laden(f.file), max_px)
                 f.save(f"{feld}-{uuid4().hex[:12]}{endung}", ContentFile(daten), save=False)
         super().save(*args, **kwargs)
-        for feld in ("logo", "kopfbild"):
+        for feld in ("logo", "kopfbild", "favicon"):
             vorher = alt.get(feld)
             if vorher and vorher != getattr(self, feld).name:
                 private_storage().delete(vorher)
@@ -278,6 +286,10 @@ class Webseite(models.Model):
     @property
     def kopfbild_url(self):
         return self._bild_url("kopfbild")
+
+    @property
+    def favicon_url(self):
+        return self._bild_url("favicon")
 
     @property
     def name_als_text(self):

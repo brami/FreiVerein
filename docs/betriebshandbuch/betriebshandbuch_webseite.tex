@@ -1266,7 +1266,12 @@ Nur für Administratoren, in der Verwaltung:
         werden unter \cmd{/ueber/bild/…} ausgeliefert. \emph{Name und Slogan als Text
         zeigen} ausschalten, wenn Logo oder Kopfbild den Namen enthalten. Ein Kopfbild
         mit Schriftzug ohne eigenes Logo steht dann mit Seitenleiste über Leiste und Text,
-        führt zur Startseite und trägt den Namen als Alternativtext; \emph{Überschriften in der
+        führt zur Startseite und trägt den Namen als Alternativtext.
+  \item \textbf{Favicon} (freiwillig): PNG, JPG oder WebP, am besten quadratisch und
+        mindestens 180\,px; wird als quadratisches PNG (512\,px, Ränder transparent)
+        gespeichert. Daraus liefert die Anwendung \cmd{/favicon.ico} (16, 32, 48\,px) und
+        \cmd{/apple-touch-icon.png} (180\,px, ohne Transparenz) und verweist im Kopf jeder Seite
+        darauf. Ohne Favicon antworten beide Adressen mit 404; \emph{Überschriften in der
         Akzentfarbe} färbt die Überschriften im Inhalt.
   \item \textbf{Suchfeld zeigen} (standardmäßig aus): Suchfeld oben in der Seitenleiste,
         ohne Seitenleiste oben rechts; die Suche selbst steht unter \cmd{/suche/} immer bereit.

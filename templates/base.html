@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titel %}{{ fv_webseite.name }}{% endblock %}</title>
+  {% if fv_webseite.favicon_url %}<link rel="icon" href="{{ fv_webseite.favicon_url }}" type="image/png" sizes="512x512">
+  <link rel="icon" href="{% url 'favicon' %}" sizes="48x48">
+  <link rel="apple-touch-icon" href="{% url 'apple_touch_icon' %}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/fv.css' %}">
   {% if fv_webseite.eigene_farben %}<link rel="stylesheet" href="{% url 'farben_css' %}?v={{ fv_webseite.farben_version }}">{% endif %}
   <script src="{% static 'js/menue.js' %}" defer></script>

@@ -23,7 +23,7 @@ def _aufraeumen():
     yield
     w = Webseite.objects.filter(pk=1).first()
     if w:
-        for f in (w.logo, w.kopfbild):
+        for f in (w.logo, w.kopfbild, w.favicon):
             if f:
                 f.storage.delete(f.name)
 
@@ -288,3 +288,57 @@ def test_kopfbild_ohne_schalter_bleibt_dekoration(client):
     h = html(client)
     assert '<span class="name">' in h and 'nur-kopfbild' not in h
     assert f'<div class="kopfbild"><img src="{w.kopfbild_url}" alt=""></div>' in h
+
+
+# --- Favicon -------------------------------------------------------------------
+
+def test_ohne_favicon_404_und_keine_links(client):
+    assert client.get("/favicon.ico").status_code == 404
+    assert client.get("/apple-touch-icon.png").status_code == 404
+    assert 'rel="icon"' not in html(client)
+
+
+def test_favicon_quadratisch_ico_und_apple(client):
+    from io import BytesIO
+    w = Webseite.aktuell()
+    w.favicon = bild("symbol.png", (600, 300), fmt="PNG")          # nicht quadratisch
+    w.save()
+    w.refresh_from_db()
+    assert w.favicon.name.startswith("webseite/favicon-") and w.favicon.name.endswith(".png")
+    with Image.open(w.favicon.path) as img:
+        assert img.size == (512, 512) and img.mode == "RGBA"
+        assert img.getpixel((0, 0))[3] == 0                         # Rand transparent aufgefüllt
+    h = html(client)
+    assert f'<link rel="icon" href="{w.favicon_url}" type="image/png" sizes="512x512">' in h
+    assert '<link rel="icon" href="/favicon.ico" sizes="48x48">' in h
+    assert '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' in h
+    r = client.get("/favicon.ico")
+    assert r.status_code == 200 and r["Content-Type"] == "image/x-icon"
+    ico = Image.open(BytesIO(r.content))
+    assert sorted(ico.info["sizes"]) == [(16, 16), (32, 32), (48, 48)]
+    r = client.get("/apple-touch-icon.png")
+    with Image.open(BytesIO(r.content)) as a:
+        assert a.size == (180, 180) and a.mode == "RGB"               # ohne Transparenz
+    assert client.get("/apple-touch-icon-precomposed.png").status_code == 200
+    assert client.get(w.favicon_url).status_code == 200
+
+
+def test_neues_favicon_ersetzt_altes(client):
+    w = Webseite.aktuell()
+    w.favicon = bild("a.png", (200, 200), fmt="PNG")
+    w.save()
+    alt, speicher = w.favicon.name, w.favicon.storage
+    erstes = client.get("/favicon.ico").content
+    w.favicon = bild("b.png", (300, 300), fmt="PNG")
+    w.save()
+    assert not speicher.exists(alt)
+    client.get("/favicon.ico")                                        # neuer Name: neu erzeugt
+    w.favicon = None
+    w.save()
+    assert client.get("/favicon.ico").status_code == 404
+    assert erstes
+
+
+def test_favicon_adresse_nicht_als_kurzadresse():
+    from seiten.kurzadressen import gesperrt
+    assert gesperrt("favicon.ico") and gesperrt("apple-touch-icon.png")

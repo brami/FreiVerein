@@ -1,3 +1,4 @@
+from functools import lru_cache
 from urllib.parse import quote
 
 from django.conf import settings
@@ -232,7 +233,7 @@ def webseite_bild(request, art, name):
     deshalb darf der Browser sie dauerhaft zwischenspeichern."""
     from pathlib import Path
 
-    if art not in ("logo", "kopfbild"):
+    if art not in ("logo", "kopfbild", "favicon"):
         raise Http404
     f = getattr(webseite(), art)
     if not f or Path(f.name).name != name:
@@ -243,6 +244,36 @@ def webseite_bild(request, art, name):
         raise Http404
     antwort = FileResponse(datei, content_type="image/png" if name.endswith(".png") else "image/jpeg")
     antwort["Cache-Control"] = "public, max-age=31536000, immutable"
+    antwort["X-Content-Type-Options"] = "nosniff"
+    return antwort
+
+
+def _favicon_png():
+    """Gespeichertes Favicon (PNG) oder 404."""
+    f = webseite().favicon
+    if not f:
+        raise Http404
+    try:
+        with f.open("rb") as d:
+            return f.name, d.read()
+    except FileNotFoundError:
+        raise Http404
+
+
+@lru_cache(maxsize=4)
+def _favicon_erzeugt(name, art):
+    from .bilder import favicon_apple, favicon_ico
+    _, png = _favicon_png()
+    return favicon_ico(png) if art == "ico" else favicon_apple(png)
+
+
+@require_GET
+def favicon(request, art="ico"):
+    """/favicon.ico und /apple-touch-icon.png aus dem Favicon der Einstellungen (sonst 404)."""
+    name, _ = _favicon_png()
+    daten = _favicon_erzeugt(name, art)          # neuer Dateiname = neu erzeugen
+    antwort = HttpResponse(daten, content_type="image/x-icon" if art == "ico" else "image/png")
+    antwort["Cache-Control"] = "public, max-age=86400"
     antwort["X-Content-Type-Options"] = "nosniff"
     return antwort
 
