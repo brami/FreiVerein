@@ -69,6 +69,7 @@ PLAN = {
               {"ort": "kopf", "beschriftung": "Aktuelles", "adresse": "/aktuelles/"},
               {"ort": "kopf", "beschriftung": "Hinweise", "seite": 9}],
     "weiterleitungen": {"pdf/Aufnahmeantrag.pdf": 14},
+    "dateien": {"17": [12, 99]},
 }
 
 
@@ -238,3 +239,10 @@ def test_fehlende_datei_wird_gemeldet(export):
     (d / "inhalte" / "dateien" / "5-Gruendungsprotokoll.pdf").unlink()
     out = importieren(export)
     assert "Gruendungsprotokoll.pdf" in out and "fehlt im Export" in out
+
+
+def test_zusaetzliche_datei_aus_dem_plan(export):
+    out = importieren(export)
+    assert seite(17).anhaenge.get().dateiname == "Aufnahmeantrag.pdf"
+    assert seite(14).anhaenge.get().dateiname == "Aufnahmeantrag.pdf"      # bleibt auch an 14
+    assert "Datei 99 aus dem Plan gibt es im Export nicht" in out
