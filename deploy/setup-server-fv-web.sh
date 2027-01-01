@@ -102,6 +102,7 @@ APP_ADMIN=""
 APP_ADMIN_MAIL=""
 WITH_MAIL=0
 ZUSATZ_DOMAINS=""                           # weitere Domains (Leerzeichen-getrennt, ASCII/Punycode)
+MAIL_DOMAINS=""                             # -D: weitere Domains nur für Mail (keine Webseite)
 WEB_PROXY=""                                # -x: Reverse Proxy davor (IPv4), leer = Server selbst am Netz
 PUBLIC_IP=""                                # -I: öffentliche IPv4, wenn der Server hinter NAT steht
 MAIL_IP=""                                  # -J: eigene öffentliche IPv4 des Mailservers (hinter NAT)
@@ -144,6 +145,11 @@ Weitere Domains:
                   Mail (mit -M): jede Adresse gilt auch unter dieser Domain und
                   landet im selben Postfach; verschickt wird nur mit <domain>.
                   Entfernen: in der Einstellungsdatei (-f) aus ZUSATZ_DOMAINS löschen.
+  -D <domain>     weitere Domain nur für Mail (mit -M), mehrfach möglich: jede Adresse
+                  gilt auch dort (z. B. xx@bramer.eu landet bei xx@<domain>). Keine
+                  Webseite, kein Proxy-Eintrag, kein www; DNS braucht nur MX, SPF,
+                  DKIM, DMARC (sudo fv-mail dns zeigt die Einträge).
+                  Entfernen: in der Einstellungsdatei (-f) aus MAIL_DOMAINS löschen.
 
 Mailserver:
   -M              Mailserver einrichten bzw. aktualisieren (Exim, Dovecot, rspamd);
@@ -185,7 +191,7 @@ HILFE
 }
 
 # Einstellungen, die in der Datei (-f) gespeichert werden
-DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS WEB_PROXY PUBLIC_IP MAIL_IP WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
+DAUERHAFT=(SERVER DOMAIN ZUSATZ_DOMAINS MAIL_DOMAINS WEB_PROXY PUBLIC_IP MAIL_IP WITH_WWW WITH_MAIL MAIL_HOST POSTMASTER ACME_EMAIL BACKUP_REPO
            REPO_URL ADMIN_USER NEW_HOSTNAME TIMEZONE SSH_PORT SKIP_HARDEN)
 EINSTELLUNGEN=""
 declare -A AUS_DATEI=()     # so beim Start in der Datei
@@ -234,7 +240,7 @@ einstellungen_schreiben() {
   fi
 }
 
-OPTSTRING=":f:H:d:A:x:I:J:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
+OPTSTRING=":f:H:d:A:D:x:I:J:r:R:a:m:e:B:u:n:t:p:P:X:LWUNMcSyh"
 while getopts "$OPTSTRING" opt; do
   case "$opt" in
     f) EINSTELLUNGEN="$OPTARG" ;;
@@ -246,11 +252,13 @@ if [[ -n "$EINSTELLUNGEN" && -f "$EINSTELLUNGEN" ]]; then einstellungen_lesen; f
 OPTIND=1
 
 ZUSATZ_NEU=()
+MAIL_NEU=()
 while getopts "$OPTSTRING" opt; do
   case "$opt" in
     f) ;;
     H) SERVER="$OPTARG" ;;
     A) ZUSATZ_NEU+=("$OPTARG") ;;
+    D) MAIL_NEU+=("$OPTARG") ;;
     x) WEB_PROXY="$OPTARG" ;;
     I) PUBLIC_IP="$OPTARG" ;;
     J) MAIL_IP="$OPTARG" ;;
@@ -316,6 +324,18 @@ for d in ${ZUSATZ_DOMAINS} "${ZUSATZ_NEU[@]}"; do
   [[ "$a" == "${d,,}" ]] || echo "Zusatzdomain $d → $a"
 done
 ZUSATZ_DOMAINS="${ZUSATZ_LISTE:-}"
+MAIL_LISTE=""
+for d in ${MAIL_DOMAINS} "${MAIL_NEU[@]}"; do
+  a="$(ascii_domain "$d")" || { echo "Domain nicht umwandelbar: $d" >&2; exit 2; }
+  gueltige_domain "$a" || { echo "Ungültige Mail-Domain: $d" >&2; exit 2; }
+  [[ "$a" != "$DOMAIN" ]] || { echo "Mail-Domain gleich der Domain: $d" >&2; exit 2; }
+  if [[ " $ZUSATZ_DOMAINS " == *" $a "* ]]; then
+    echo "Mail-Domain $a ist schon Zusatzdomain (-A) und gilt dort auch für Mail – -D nicht nötig."; continue
+  fi
+  [[ " $MAIL_LISTE " == *" $a "* ]] || MAIL_LISTE="${MAIL_LISTE:+$MAIL_LISTE }$a"
+  [[ "$a" == "${d,,}" ]] || echo "Mail-Domain $d → $a"
+done
+MAIL_DOMAINS="${MAIL_LISTE:-}"
 
 MAIL_HOST="${MAIL_HOST:-mail.$DOMAIN}"
 [[ "$MAIL_HOST" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && "$MAIL_HOST" == *.* ]] \
@@ -393,6 +413,9 @@ MODE="Einrichtung"
 [[ $UPDATE_ONLY -eq 1 ]] && MODE="nur Anwendung"
 [[ $CHECK_ONLY -eq 1 ]] && MODE="nur Prüfung"
 [[ $WITH_MAIL -eq 1 ]] && MODE="$MODE + Mailserver ($MAIL_HOST)"
+if [[ -n "$MAIL_DOMAINS" && $WITH_MAIL -eq 0 ]]; then
+  echo "HINWEIS: Mail-Domains (-D: $MAIL_DOMAINS) wirken erst mit dem Mailserver (-M)."
+fi
 log "Start ($MODE)"
 log "Server: $SERVER | Domain: $DOMAIN$([[ $WITH_WWW -eq 1 ]] && echo " + www.$DOMAIN") | Admin: $ADMIN_USER | Zeitzone: $TIMEZONE | Hostname: ${NEW_HOSTNAME:-unverändert}"
 log "Lokales Protokoll: $LOCAL_LOG"
@@ -558,9 +581,9 @@ fi
 REMOTE_TAR=""
 run_remote() {  # $1 = Phase, Skript kommt über stdin
   local envs
-  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q WEB_PROXY=%q PUBLIC_IP=%q MAIL_IP=%q' \
+  envs=$(printf 'PHASE=%q ADMIN_USER=%q TIMEZONE=%q NEW_HOSTNAME=%q DOMAIN=%q WITH_WWW=%q ACME_EMAIL=%q BACKUP_REPO=%q STAMP=%q SSH_PORT=%q REPO_URL=%q REPO_URL_DEFAULT=%q GIT_REF=%q NO_APP=%q LOCAL_UPLOAD=%q REMOTE_TAR=%q APP_COMMIT=%q APP_DESC=%q APP_ADMIN=%q APP_ADMIN_MAIL=%q WITH_MAIL=%q MAIL_HOST=%q POSTMASTER=%q ZUSATZ_DOMAINS=%q MAIL_DOMAINS=%q WEB_PROXY=%q PUBLIC_IP=%q MAIL_IP=%q' \
     "$1" "$ADMIN_USER" "$TIMEZONE" "$NEW_HOSTNAME" "$DOMAIN" "$WITH_WWW" "$ACME_EMAIL" "$BACKUP_REPO" "$STAMP" "$SSH_PORT" \
-    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS" "$WEB_PROXY" "$PUBLIC_IP" "$MAIL_IP")
+    "$REPO_URL" "$REPO_URL_DEFAULT" "$GIT_REF" "$NO_APP" "$LOCAL_UPLOAD" "$REMOTE_TAR" "$APP_COMMIT" "$APP_DESC" "$APP_ADMIN" "$APP_ADMIN_MAIL" "$WITH_MAIL" "$MAIL_HOST" "$POSTMASTER" "$ZUSATZ_DOMAINS" "$MAIL_DOMAINS" "$WEB_PROXY" "$PUBLIC_IP" "$MAIL_IP")
   # shellcheck disable=SC2029  # Variablen sollen lokal expandiert werden
   ssh "${SSH_OPTS[@]}" "$TARGET" "$SUDO env $envs bash -s"
 }
@@ -1732,6 +1755,8 @@ dns_a() { dig +short +time=3 +tries=2 @1.1.1.1 "$2" "$1" 2>/dev/null | grep -v '
 phase_mail() {
   app_installed || { log "FEHLER: Der Mailserver braucht die installierte Anwendung (Datenbanksichten). Zuerst ohne -N ausführen."; exit 1; }
   MAIL_DOMAIN="$DOMAIN"
+  # Mail gilt unter den Zusatzdomains (-A, mit Webseite) und den reinen Mail-Domains (-D)
+  ZUSATZ_DOMAINS="$(printf '%s\n' $ZUSATZ_DOMAINS ${MAIL_DOMAINS:-} | awk 'NF && !seen[$0]++' | paste -sd' ')"
   local ip4 ip6 ptr4 ptr6 webip aus nur_ipv4=0 pw tmp policy alt
 
   step "Mailserver: Einstellungen ($MENV)"
@@ -1741,6 +1766,7 @@ phase_mail() {
   set_kv "$MENV" MAIL_DOMAIN "$MAIL_DOMAIN"
   set_kv "$MENV" MAIL_HOST "$MAIL_HOST"
   set_kv "$MENV" ZUSATZ_DOMAINS "$ZUSATZ_DOMAINS"
+  set_kv "$MENV" MAIL_DOMAINS "${MAIL_DOMAINS:-}"
   ensure_kv "$MENV" DKIM_SELECTOR "fv$(date +%Y)"
   ensure_kv "$MENV" SRS_SECRET "$(rnd 32)"
   ensure_kv "$MENV" RSPAMD_PASSWORT "$(rnd 18)"
@@ -1757,6 +1783,7 @@ phase_mail() {
   [[ "$QUOTA" =~ ^[0-9]+$ ]] || QUOTA=5
   set_kv "$DENV" MAIL_HOST "$MAIL_HOST"
   log "Mail-Domain $MAIL_DOMAIN, Rechnername $MAIL_HOST, Betreuung (postmaster@): $(getkv "$MENV" POSTMASTER)"
+  [[ -n "$ZUSATZ_DOMAINS" ]] && log "Adressen gelten auch unter: $ZUSATZ_DOMAINS"
 
   step "Mailserver: Pakete"
   apt_install exim4-daemon-heavy dovecot-core dovecot-imapd dovecot-lmtpd dovecot-pgsql \
@@ -1974,7 +2001,7 @@ FILTER
 
 primary_hostname = FV_HOST
 qualify_domain = FV_DOMAIN
-# weitere Domains (-A): Adressen gelten dort genauso, landen im selben Postfach
+# weitere Domains (-A, -D): Adressen gelten dort genauso, landen im selben Postfach
 domainlist fv_zusatz = FV_ZUSATZ
 domainlist local_domains = FV_DOMAIN : FV_HOST : +fv_zusatz
 hostlist relay_from_hosts = <; 127.0.0.1 ; ::1
@@ -2722,7 +2749,8 @@ MENV=/etc/fv-mail/mail.env
 [[ -f "$MENV" ]] || { echo "$MENV fehlt – Mailserver mit setup-server-fv-web.sh … -M einrichten." >&2; exit 1; }
 getkv() { grep -m1 "^$1=" "$MENV" | cut -d= -f2- | sed 's/^"//; s/"$//'; }
 DOMAIN="$(getkv MAIL_DOMAIN)"; HOST="$(getkv MAIL_HOST)"; SELEKTOR="$(getkv DKIM_SELECTOR)"
-ZUSATZ="$(getkv ZUSATZ_DOMAINS || true)"
+ZUSATZ="$(getkv ZUSATZ_DOMAINS || true)"          # alle weiteren Domains (-A und -D)
+NUR_MAIL="$(getkv MAIL_DOMAINS || true)"          # davon ohne Webseite (-D)
 ARCHIV=/var/vmail/archiv/Maildir
 ARCHIV_BENUTZER="fv-archiv@$DOMAIN"
 STAND=/var/lib/fv-mail
@@ -2896,9 +2924,14 @@ _pop3s._tcp.$DOMAIN.        SRV    0 0 0 .
 Nur mit DNSSEC (sonst wirkungslos):
 _25._tcp.$HOST.             TLSA   3 1 1 $tlsa
 
-$(for z in $ZUSATZ; do cat <<ZONE
-Weitere Domain $z (Webseite leitet um; Mail empfangen und senden; Zone $z):
-$z.          A      $web
+$(for z in $ZUSATZ; do
+  if [[ " $NUR_MAIL " == *" $z "* ]]; then
+    echo "Weitere Domain $z (nur Mail, keine Webseite; Zone $z):"
+  else
+    echo "Weitere Domain $z (Webseite leitet um; Mail empfangen und senden; Zone $z):"
+    echo "$z.          A      $web"
+  fi
+  cat <<ZONE
 $z.          MX     10 $HOST.
 $z.          TXT    "v=spf1 mx -all"
 $SELEKTOR._domainkey.$z.  TXT  (derselbe Wert wie bei $DOMAIN)
