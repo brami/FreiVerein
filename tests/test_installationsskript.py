@@ -572,3 +572,12 @@ def test_mail_ablage_im_mailserver():
     assert 'rechte[ablage]=""' in rechte and "dovecot_ablage_leser" in rechte
     assert "mailbox ablage savedbefore" in _funktion(fvmail, "taeglich")
     assert '"$adresse" == ablage' in _funktion(fvmail, "uebernehmen")
+
+
+def test_mail_ohne_ipv6_route_bricht_nicht_ab():
+    """01.01.2027: VM ohne IPv6-Route – „ip -6 route get“ endet mit 2, pipefail brach das Setup ab."""
+    zeile = next(z for z in MAIL.splitlines() if "ip -6 route get" in z)
+    assert zeile.rstrip().endswith('|| true)"')
+    r = subprocess.run(["bash", "-c", "set -Eeuo pipefail\nip() { return 2; }\n" + zeile.strip() + '\necho "[$ip6]"'],
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "[]", r.stderr
