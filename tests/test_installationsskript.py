@@ -602,3 +602,8 @@ def test_dovecot24_sieve_plugins_als_block():
 def test_doveadm_ohne_option_m():
     """Dovecot 2.4 kennt „doveadm user -m“ nicht mehr – die Prüfung meldete fälschlich „findet nicht“."""
     assert "doveadm user -m" not in TEXT
+
+
+def test_import_abonniert_ordner():
+    f = _funktion(_heredoc(MAIL, "FVMAIL"), "uebernehmen")
+    assert 'doveadm mailbox subscribe -u "$adresse" "$m"' in f and "-e '^Archiv/'" in f

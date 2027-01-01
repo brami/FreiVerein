@@ -2976,6 +2976,11 @@ uebernehmen() {
   rsync -a --ignore-existing --exclude 'dovecot*' --exclude 'subscriptions' --exclude 'courier*' "$quelle/" "$ziel/"
   chown -R vmail:vmail "/var/vmail/konten/$nr"
   doveadm force-resync -u "$adresse" '*'
+  # übernommene Ordner abonnieren (die alte Abo-Liste wird nicht übernommen; viele Mailprogramme
+  # zeigen nur abonnierte Ordner) – nicht den gemeinsamen Bereich „Archiv/“
+  doveadm mailbox list -u "$adresse" | grep -v -e '^Archiv$' -e '^Archiv/' | while IFS= read -r m; do
+    doveadm mailbox subscribe -u "$adresse" "$m" 2>/dev/null || true
+  done
   doveadm quota recalc -u "$adresse" || true
   doveadm mailbox list -u "$adresse" | sed 's/^/  /'
   doveadm -f flow quota get -u "$adresse" | sed 's/^/  /'
