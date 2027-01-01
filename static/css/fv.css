@@ -107,6 +107,9 @@ body.hat-seitenleiste.breite-voll { --rahmen-breite: none; }
 body.hat-seitenleiste .kopfzeile > .kopf-logo { grid-column: 1; justify-self: start; max-width: 100%; }
 body.hat-seitenleiste .kopfzeile > .kopf-logo .logo { max-width: 100%; }
 body.hat-seitenleiste .kopfzeile > .kopf-mitte { grid-column: 2; }
+/* Kopfbild mit Namen (z. B. Banner mit Schriftzug), ohne Logo: über Leiste und Text */
+body.hat-seitenleiste .kopfzeile > .kopf-mitte.nur-kopfbild { grid-column: 1 / 3; }
+a.kopfbild { line-height: 0; }
 body.hat-seitenleiste .kopfzeile > .kopf-rechts { grid-column: 3; justify-self: end; }
 .menue-rechts { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .95rem; }
 .menue-rechts a { color: var(--text); text-decoration: none; }
