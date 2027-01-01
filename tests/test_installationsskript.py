@@ -546,3 +546,12 @@ def test_mail_bericht_eingebunden():
     fvmail = _heredoc(MAIL, "FVMAIL")
     kopf = "\n".join(fvmail.splitlines()[2:16])
     assert "fv-mail bericht" in kopf and "sudo fv-mail dns" in kopf              # Hilfe vollständig
+
+
+def test_profil_signatur_eigenes_zertifikat():
+    """Einrichtungsprofile: eigenes Zertifikat/eigener Schlüssel, nicht der des Mailservers."""
+    assert "--cert-name fv-profil" in MAIL and "--reuse-key" not in MAIL.split("--cert-name fv-profil")[1][:200]
+    teile = re.findall(r"<<'HOOK'\n(.*?)\nHOOK\n", MAIL, re.S)
+    profil = next(t for t in teile if "fv-profil" in t)
+    assert "/etc/fv-web/profil-signatur/privkey.pem" in profil and "-m 640 -o root -g fvweb" in profil
+    assert "/etc/fv-mail/tls" not in profil

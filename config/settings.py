@@ -271,6 +271,9 @@ FV_MAIL_LOESCHFRIST_TAGE = int(env("FV_MAIL_LOESCHFRIST_TAGE", "90"))  # gesperr
 FV_MAIL_VORWARNUNG_TAGE = int(env("FV_MAIL_VORWARNUNG_TAGE", "14"))    # Erinnerung an den Vorstand
 FV_MAIL_SPERRFRIST_TAGE = int(env("FV_MAIL_SPERRFRIST_TAGE", "365"))   # frei gewordene Adressen
 FV_MAIL_ANLEITUNG_URL = env("FV_MAIL_ANLEITUNG_URL", "")              # Link zur Anleitung (optional)
+# Signatur des Apple-Einrichtungsprofils: fullchain.pem und privkey.pem (eigenes Let's-Encrypt-Zertifikat
+# für den Mail-Rechnernamen, angelegt von setup-server-fv-web.sh -M); fehlt es, bleibt das Profil unsigniert
+FV_MAIL_PROFIL_SIGNATUR = env("FV_MAIL_PROFIL_SIGNATUR", "/etc/fv-web/profil-signatur")
 
 # Quellcode der laufenden Fassung (AGPL § 13): Link in der Fußzeile.
 # Bei eigenen Änderungen auf die eigene, veröffentlichte Fassung zeigen lassen.

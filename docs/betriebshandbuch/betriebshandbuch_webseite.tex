@@ -696,7 +696,12 @@ sudo fv-mail status    # alle Dienste "active", Zertifikat von Let's Encrypt
         ist).
   \item \erledigt\textbf{Mailprogramm einrichten:} Thunderbird findet die Einstellungen
         selbst (nur Adresse und Passwort eingeben); iPhone/Mac über das Profil unter
-        \emph{Konto} auf der Webseite. Sonst von Hand: IMAP
+        \emph{Konto} auf der Webseite. Das Profil ist mit einem eigenen Zertifikat für
+        \cmd{mail.<domain>} signiert (certbot, Name \cmd{fv-profil}, Kopie in
+        \pfad{/etc/fv-web/profil-signatur}); iOS zeigt es deshalb als „Überprüft“. Fehlt das
+        Zertifikat (DNS noch nicht umgestellt), bleibt es unsigniert („Nicht überprüft“,
+        funktioniert trotzdem). Der Schlüssel des Mailservers bleibt für die Webanwendung
+        unlesbar. Sonst von Hand: IMAP
         \cmd{mail.<domain>}, Port 993, SSL/TLS; SMTP \cmd{mail.<domain>}, Port 465,
         SSL/TLS; Benutzername = vollständige Vereinsadresse.
   \item \erledigt\textbf{Senden testen:} vom neuen Postfach an eine Adresse bei Gmail oder

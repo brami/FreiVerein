@@ -1944,6 +1944,16 @@ install -m 640 -o root -g Debian-exim "$RENEWED_LINEAGE/privkey.pem" /etc/fv-mai
 systemctl reload dovecot 2>/dev/null || true
 HOOK
   chmod 755 /etc/letsencrypt/renewal-hooks/deploy/fv-mail
+  cat > /etc/letsencrypt/renewal-hooks/deploy/fv-profil <<'HOOK'
+#!/bin/sh
+# Zertifikat zum Signieren der Apple-Einrichtungsprofile für die Webanwendung (setup-server-fv-web.sh)
+set -e
+[ "${RENEWED_LINEAGE##*/}" = fv-profil ] || exit 0
+install -d -m 750 -o root -g fvweb /etc/fv-web/profil-signatur
+install -m 644 -o root -g fvweb "$RENEWED_LINEAGE/fullchain.pem" /etc/fv-web/profil-signatur/fullchain.pem
+install -m 640 -o root -g fvweb "$RENEWED_LINEAGE/privkey.pem" /etc/fv-web/profil-signatur/privkey.pem
+HOOK
+  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/fv-profil
   local acme_mail=(--register-unsafely-without-email)
   [[ -n "$ACME_EMAIL" ]] && acme_mail=(--email "$ACME_EMAIL")
   if [[ -n "$ip4" ]] && dns_a A "$MAIL_HOST" | grep -qx "$ip4"; then
@@ -1953,6 +1963,16 @@ HOOK
          --key-type rsa --rsa-key-size 3072 --reuse-key --keep-until-expiring >/dev/null; then
       RENEWED_LINEAGE=/etc/letsencrypt/live/fv-mail /etc/letsencrypt/renewal-hooks/deploy/fv-mail
       log "Zertifikat: $(openssl x509 -in /etc/fv-mail/tls/fullchain.pem -noout -enddate | cut -d= -f2) (Verlängerung automatisch, certbot.timer)"
+      # zweites Zertifikat mit eigenem Schlüssel nur zum Signieren der Apple-Einrichtungsprofile:
+      # die Webanwendung liest es, den Schlüssel des Mailservers (TLS, DANE) bekommt sie nie
+      if certbot certonly --non-interactive --agree-tos "${acme_mail[@]}" --cert-name fv-profil \
+           --webroot -w /var/lib/fv-mail/acme -d "$MAIL_HOST" \
+           --key-type rsa --rsa-key-size 2048 --keep-until-expiring >/dev/null; then
+        RENEWED_LINEAGE=/etc/letsencrypt/live/fv-profil /etc/letsencrypt/renewal-hooks/deploy/fv-profil
+        log "Einrichtungsprofile (iPhone, Mac) werden signiert – „Überprüft: $MAIL_HOST“."
+      else
+        log "HINWEIS: Zertifikat zum Signieren der Einrichtungsprofile fehlt – Profile bleiben unsigniert."
+      fi
     else
       log "WARNUNG: Zertifikat konnte nicht geholt werden (Protokoll: /var/log/letsencrypt/letsencrypt.log)."
     fi

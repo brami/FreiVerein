@@ -283,6 +283,63 @@ def test_einrichtungsprofil(client):
         plist["PayloadUUID"]
 
 
+def _zertifikat(ordner, tage=30, name=f"mail.{DOM}"):
+    """Stammzertifikat + Serverzertifikat wie bei Let's Encrypt (fullchain = Server + Zwischen)."""
+    import datetime as dt
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test-CA")])
+    ca = (x509.CertificateBuilder().subject_name(ca_name).issuer_name(ca_name).public_key(ca_key.public_key())
+          .serial_number(1).not_valid_before(jetzt - dt.timedelta(days=1)).not_valid_after(jetzt + dt.timedelta(days=365))
+          .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True).sign(ca_key, hashes.SHA256()))
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    cert = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)]))
+            .issuer_name(ca_name).public_key(key.public_key()).serial_number(2)
+            .not_valid_before(jetzt - dt.timedelta(days=2)).not_valid_after(jetzt + dt.timedelta(days=tage))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+            .sign(ca_key, hashes.SHA256()))
+    ordner.mkdir(exist_ok=True)
+    (ordner / "fullchain.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM)
+                                           + ca.public_bytes(serialization.Encoding.PEM))
+    (ordner / "privkey.pem").write_bytes(key.private_bytes(serialization.Encoding.PEM,
+                                                           serialization.PrivateFormat.PKCS8,
+                                                           serialization.NoEncryption()))
+    return ca
+
+
+def test_einrichtungsprofil_signiert(client, settings, tmp_path):
+    import subprocess
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import pkcs7
+    ca = _zertifikat(tmp_path / "sig")
+    settings.FV_MAIL_PROFIL_SIGNATUR = str(tmp_path / "sig")
+    client.force_login(konto("max", f"max@{DOM}"))
+    r = client.get(reverse("mail_einrichtungsprofil"))
+    assert r["Content-Type"] == "application/x-apple-aspen-config"
+    assert r.content[:1] == b"\x30"                                    # DER, kein XML mehr
+    zert = pkcs7.load_der_pkcs7_certificates(r.content)
+    assert {z.subject.rfc4514_string() for z in zert} == {f"CN=mail.{DOM}", "CN=Test-CA"}  # Kette dabei
+    (tmp_path / "ca.pem").write_bytes(ca.public_bytes(serialization.Encoding.PEM))
+    (tmp_path / "p7").write_bytes(r.content)
+    v = subprocess.run(["openssl", "smime", "-verify", "-inform", "DER", "-in", str(tmp_path / "p7"),
+                        "-CAfile", str(tmp_path / "ca.pem"), "-purpose", "any"], capture_output=True)
+    assert v.returncode == 0, v.stderr
+    assert plistlib.loads(v.stdout)["PayloadContent"][0]["EmailAddress"] == f"max@{DOM}"
+
+
+def test_einrichtungsprofil_ohne_gueltiges_zertifikat_unsigniert(client, settings, tmp_path):
+    settings.FV_MAIL_PROFIL_SIGNATUR = str(tmp_path / "fehlt")
+    client.force_login(konto("max", f"max@{DOM}"))
+    assert plistlib.loads(client.get(reverse("mail_einrichtungsprofil")).content)["PayloadType"] == "Configuration"
+    _zertifikat(tmp_path / "alt", tage=-1)                              # abgelaufen
+    settings.FV_MAIL_PROFIL_SIGNATUR = str(tmp_path / "alt")
+    assert plistlib.loads(client.get(reverse("mail_einrichtungsprofil")).content)["PayloadType"] == "Configuration"
+
+
 # --------------------------------------------- Löschen gesperrter Postfächer
 
 def test_vorwarnung_faellig_und_geloescht(settings):
