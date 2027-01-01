@@ -24,8 +24,11 @@ Nummern werden nicht neu vergeben.
   Standard), Standardwert in den Einstellungen der Webseite statt nur `FV_MAIL_QUOTA_GB` in
   `/etc/fv-web/env`; Dovecot liest die Grenze je Benutzer aus `dovecot_benutzer` (Userdb-Feld für die
   Quota, Syntax Dovecot 2.4 prüfen). Wichtig für geschäftliche Postfächer (deb-support, comtex)
-- [ ] **FV-13** (Mittel) Archivpostfach `fv-archiv@` ohne Speichergrenze: Es gilt heute dieselbe Grenze
-  wie für Personen (5 GB) – läuft es voll (Ablage + Verteiler-Archive), werden Kopien abgelehnt.
+- [ ] **FV-13** (Mittel) Archive ohne Speichergrenze: **alle** Archive – jedes Verteiler-Archiv und die
+  Mail-Ablage – liegen als Ordner im einen internen Archivpostfach `fv-archiv@`, und dafür gilt heute
+  dieselbe Grenze wie für Personen (5 GB, gemeinsam für alle Archive). Läuft es voll, werden die Kopien
+  für sämtliche Archive abgelehnt. Grenze für `fv-archiv@` aufheben (oder eigene, großzügige Grenze);
+  die Löschfristen je Archiv bleiben das Mittel gegen unbegrenztes Wachstum.
   Dazu die Standardordner (Drafts, Sent, Trash, Junk) dort nicht anlegen (`auto = subscribe` gilt heute
   für alle Benutzer). Kreuzau 01.01.2027: 33 MB, also kein akutes Problem
 - [ ] **FV-14** (Niedrig) Mail-Übersicht `/mail/` ergänzen: Systemadressen (postmaster@, abuse@,
