@@ -104,6 +104,9 @@ def adresse_pruefen(adresse, *, user=None, alias=None, verteiler=None, vereinsad
     if al and not (vereinsadresse and al.user_id == uid):
         raise ValidationError(f"Die Adresse ist bereits Alias von {al.user}.")
 
+    if verteiler is not None and a.split("@")[0] == ABLAGE_ORDNER:
+        raise ValidationError("„ablage@“ ist für die Mail-Ablage reserviert und kann kein Verteiler sein.")
+
     vt = Verteiler.objects.filter(adresse__iexact=a)
     if verteiler is not None and verteiler.pk:
         vt = vt.exclude(pk=verteiler.pk)
@@ -320,6 +323,30 @@ def mail_archive() -> set:
 
 def archiv_leser_alle() -> set:
     return {(v.pk, v.adresse, b) for v in Verteiler.objects.filter(archiv=True) for b in archiv_leser(v)}
+
+
+# Mail-Ablage: Ordner im Archiv (ein Verteiler mit dieser Adresse ist nicht erlaubt)
+ABLAGE_ORDNER = "ablage"
+
+
+def mail_ablage() -> set:
+    """Postfächer, deren Mails in die Ablage kopiert werden – wie die Sicht mail_ablage."""
+    from .models import Ablage
+    a = Ablage.objects.filter(pk=1).first()
+    if a and not a.aktiv:
+        return set()
+    return {(p.vereins_email,) for p in Profil.objects.select_related("user")
+            .filter(ablage=True, user__is_active=True).exclude(vereins_email__isnull=True)}
+
+
+def ablage_leser() -> set:
+    """Wer die Ablage lesen darf (Vereinsadresse) – wie die Sicht dovecot_ablage_leser."""
+    from .models import Ablage
+    a = Ablage.objects.filter(pk=1).first()
+    if not a:
+        return set()
+    return {(u.profil.vereins_email,) for u in a.leser.filter(is_active=True, profil__vereins_email__isnull=False)
+            .select_related("profil")}
 
 
 def archive_von(user):
@@ -635,6 +662,8 @@ def mail_kontext(user) -> dict:
             "plusadressen": list(user.plusadressen.order_by("gesperrt", "-letzte")),
             "plus_beispiel": p.vereins_email.replace("@", "+stichwort@", 1),
             "archive": archive_von(user),
+            "ablage": (p.vereins_email,) in mail_ablage(),
+            "ablage_leser": (p.vereins_email,) in ablage_leser(),
             "server": settings.FV_MAIL_SERVER,
             "imap_port": settings.FV_MAIL_IMAP_PORT,
             "smtp_port": settings.FV_MAIL_SMTP_PORT,

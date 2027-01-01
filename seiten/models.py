@@ -621,6 +621,11 @@ class Profil(models.Model):
 
     # Postfach auf dem Mailserver (Verzeichnis nach der Nummer des Kontos, nicht nach der
     # Adresse). Bleibt bestehen, bis es nach der Löschfrist entfernt wurde.
+    ablage = models.BooleanField(
+        "Kopie in die Ablage", default=True,
+        help_text="Jede ein- und ausgehende Mail dieses Postfachs zusätzlich in der Mail-Ablage "
+                  "speichern (Rückfallebene für den Notfall, Gedächtnis des Vereins).",
+    )
     hat_postfach = models.BooleanField(default=False, editable=False)
     postfach_gesperrt_seit = models.DateTimeField(null=True, blank=True, editable=False)
     vorwarnung_am = models.DateTimeField(null=True, blank=True, editable=False)
@@ -799,6 +804,44 @@ class Verteiler(models.Model):
 
     def weitere(self):
         return [a.strip().lower() for a in self.weitere_adressen.split() if a.strip()]
+
+
+class Ablage(models.Model):
+    """Mail-Ablage: Kopie aller Mails der Postfächer mit „Kopie in die Ablage“.
+
+    Rückfallebene für den Notfall und Gedächtnis des Vereins. Der Mailserver legt die Kopien
+    im Archiv (Ordner „ablage“) ab; lesen darf ihn standardmäßig niemand.
+    """
+
+    aktiv = models.BooleanField(
+        "Ablage führen", default=True,
+        help_text="Aus: Es werden keine neuen Kopien mehr abgelegt (vorhandene bleiben).",
+    )
+    tage = models.PositiveIntegerField(
+        "Aufbewahrung (Tage)", null=True, blank=True,
+        help_text="Leer = unbegrenzt. Ältere Mails löscht der Mailserver automatisch.",
+    )
+    leser = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="ablage_leser",
+        verbose_name="Lesen dürfen",
+        help_text="Standard: niemand. Nur im Notfall freigeben – wer hier steht und ein Postfach "
+                  "hat, sieht die Ablage im Mailprogramm (nur lesen). Danach wieder entfernen.",
+    )
+
+    class Meta:
+        verbose_name = "Mail-Ablage"
+        verbose_name_plural = "Mail-Ablage"
+
+    def __str__(self):
+        return "Mail-Ablage"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def aktuell(cls) -> "Ablage":
+        return cls.objects.get_or_create(pk=1)[0]
 
 
 class Alias(models.Model):

@@ -49,6 +49,14 @@
     <p class="hilfe">Verteiler-Archiv{{ mail.archive|length|pluralize:"e" }}: {% for v in mail.archive %}{{ v.adresse }}{% if not forloop.last %}, {% endif %}{% endfor %}
       – im Mailprogramm unter „Archiv“; dort liegen alle Mails an den Verteiler und alle, die in seinem Namen verschickt wurden.</p>
     {% endif %}
+    {% if mail.ablage %}
+    <p class="hilfe">Mail-Ablage: Jede Mail, die Sie über dieses Postfach empfangen oder verschicken, wird
+      zusätzlich in der Ablage des Vereins gespeichert (Rückfallebene für den Notfall, nicht für den
+      laufenden Betrieb freigegeben).</p>
+    {% endif %}
+    {% if mail.ablage_leser %}
+    <p class="hilfe"><strong>Sie dürfen die Mail-Ablage lesen</strong> – im Mailprogramm unter „Archiv“ → „ablage“.</p>
+    {% endif %}
 
     <h3 id="plus">Plus-Adressen</h3>
     <p class="hilfe">Mails an <strong>{{ mail.plus_beispiel }}</strong> (beliebiges Stichwort, z. B. bei der Anmeldung

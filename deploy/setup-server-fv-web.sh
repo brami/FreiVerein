@@ -1430,7 +1430,7 @@ DO $$ DECLARE s text; BEGIN
     GRANT CONNECT ON DATABASE fvweb TO "Debian-exim";
     FOR s IN SELECT viewname FROM pg_views WHERE schemaname = 'public'
              AND viewname IN ('exim_adressen', 'exim_verteiler', 'exim_absender',
-                              'exim_plus_gesperrt', 'mail_archive') LOOP
+                              'exim_plus_gesperrt', 'mail_archive', 'mail_ablage') LOOP
       EXECUTE format('GRANT SELECT ON %I TO "Debian-exim"', s);
     END LOOP;
   END IF;
@@ -1744,7 +1744,7 @@ DO $$ DECLARE s text; BEGIN
     GRANT CONNECT ON DATABASE fvweb TO "Debian-exim";
     FOR s IN SELECT viewname FROM pg_views WHERE schemaname = 'public'
              AND viewname IN ('exim_adressen', 'exim_verteiler', 'exim_absender',
-                              'exim_plus_gesperrt', 'mail_archive') LOOP
+                              'exim_plus_gesperrt', 'mail_archive', 'mail_ablage') LOOP
       EXECUTE format('GRANT SELECT ON %I TO "Debian-exim"', s);
     END LOOP;
   END IF;
@@ -2005,11 +2005,18 @@ HOOK
   vorlage /etc/exim4/fv-filter 644 root:root <<'FILTER'
 # Exim filter
 # Systemfilter (angelegt von setup-server-fv-web.sh): Mails, die eine angemeldete Person
-# mit einem Verteiler als Absender verschickt, landen auch im Archiv des Verteilers.
+# mit einem Verteiler als Absender verschickt, landen auch im Archiv des Verteilers;
+# Mails von Postfächern mit „Kopie in die Ablage“ auch in der Mail-Ablage.
 if $authenticated_id is not "" and
    "${lookup pgsql{SELECT 1 FROM mail_archive WHERE aktiv AND verteiler = '${quote_pgsql:${lc:${sg{$sender_address_local_part}{[+].*}{}}}@${if inlisti{$sender_address_domain}{@ZUSATZ@}{@DOMAIN@}{${lc:$sender_address_domain}}}}'}{ja}{nein}}" is "ja"
 then
   unseen deliver "fv-archiv+${sg{${lc:${sg{$sender_address_local_part}{[+].*}{}}}}{[^a-z0-9-]}{-}}@@DOMAIN@"
+endif
+# Mail-Ablage: Kopie jeder Mail, die eine angemeldete Person mit „Kopie in die Ablage“ verschickt
+if $authenticated_id is not "" and
+   "${lookup pgsql{SELECT 1 FROM mail_ablage WHERE adresse = '${quote_pgsql:${lc:$authenticated_id}}'}{ja}{nein}}" is "ja"
+then
+  unseen deliver "fv-archiv+ablage@@DOMAIN@"
 endif
 FILTER
   vorlage /etc/exim4/exim4.conf.neu 640 root:Debian-exim <<'EXIM'
@@ -2252,6 +2259,18 @@ fv_alias:
   data = ${lookup pgsql{SELECT ziel FROM exim_adressen WHERE adresse = 'FV_RCPT' AND art = 'alias'}}
   forbid_file
   forbid_pipe
+
+# Mail-Ablage: Kopie jeder Mail an ein Postfach mit „Kopie in die Ablage“ (nicht bei Spam);
+# mehrere Empfänger derselben Mail ergeben nur eine Kopie (gleiche Zieladresse)
+fv_ablage_kopie:
+  driver = redirect
+  domains = FV_DOMAIN
+  local_part_suffix = +*
+  local_part_suffix_optional
+  unseen
+  no_verify
+  condition = ${if and{{!eq{$acl_m_spam}{1}}{eq{${lookup pgsql{SELECT 1 FROM mail_ablage WHERE adresse = 'FV_RCPT'}}}{1}}}}
+  data = fv-archiv+ablage@FV_DOMAIN
 
 fv_postfach:
   driver = accept
@@ -2761,8 +2780,8 @@ EOF
 #                            (alle 5 Minuten über fv-mail-sync.timer)
 #  sudo fv-mail taeglich     Erinnerungen und Löschungen gesperrter Postfächer,
 #                            Aufbewahrungsfrist der Archive (täglich, fv-mail-taeglich.timer)
-#  sudo fv-mail import <maildir> <adresse>
-#                            vorhandene Mails (Maildir) in ein Postfach übernehmen
+#  sudo fv-mail import <maildir> <adresse>|ablage
+#                            vorhandene Mails (Maildir) in ein Postfach bzw. die Mail-Ablage
 #  sudo fv-mail status       Dienste, Warteschlange, Zertifikat, Postfächer
 #  sudo fv-mail dns          DNS-Einträge anzeigen und prüfen
 #  sudo fv-mail bericht [<JJJJ-MM-TT>] [--ausgeben]
@@ -2823,6 +2842,11 @@ archiv_rechte() {
     name="$(ordner "$verteiler")"
     rechte["$name"]+="user=$leser lr"$'\n'
   done < <(sql "SELECT verteiler, benutzer FROM dovecot_archiv_leser ORDER BY 1, 2")
+  # Mail-Ablage: Ordner „ablage“, lesen nur, wer ausdrücklich freigegeben ist (Standard: niemand)
+  rechte[ablage]=""
+  while IFS= read -r leser; do
+    [[ "$leser" =~ ^[a-z0-9._+-]+@[a-z0-9.-]+$ ]] && rechte[ablage]+="user=$leser lr"$'\n'
+  done < <(sql "SELECT benutzer FROM dovecot_ablage_leser ORDER BY 1" 2>/dev/null || true)
   # auch Ordner abgeschalteter Archive: nur noch für das Archivpostfach
   for datei in "$ARCHIV"/.*/; do
     name="$(basename "$datei")"; name="${name#.}"
@@ -2893,11 +2917,31 @@ taeglich() {
     [[ "$frist" =~ ^[1-9][0-9]*$ ]] || continue
     doveadm expunge -u "$ARCHIV_BENUTZER" mailbox "$(ordner "$verteiler")" savedbefore "${frist}d" 2>/dev/null || true
   done < <(sql "SELECT verteiler, coalesce(frist_tage, 0) FROM mail_archive")
+  frist="$(sql "SELECT coalesce(frist_tage, 0) FROM mail_ablage_einstellung" 2>/dev/null || true)"
+  if [[ "$frist" =~ ^[1-9][0-9]*$ ]]; then
+    doveadm expunge -u "$ARCHIV_BENUTZER" mailbox ablage savedbefore "${frist}d" 2>/dev/null || true
+  fi
 }
 
 uebernehmen() {
-  local quelle="${1:?Maildir-Verzeichnis fehlt}" adresse="${2:?Adresse fehlt}" nr ziel
+  local quelle="${1:?Maildir-Verzeichnis fehlt}" adresse="${2:?Adresse fehlt}" nr ziel d
   adresse="${adresse,,}"
+  if [[ "$adresse" == ablage ]]; then
+    # alle Ordner des Maildirs zusammen in den Ordner „ablage“ des Archivs
+    [[ -d "$quelle/cur" || -d "$quelle/new" ]] || { echo "$quelle ist kein Maildir (cur/, new/ fehlen)." >&2; exit 2; }
+    archiv_rechte
+    ziel="$ARCHIV/.ablage"
+    install -d -o vmail -g vmail -m 700 "$ziel" "$ziel/cur" "$ziel/new" "$ziel/tmp"
+    log "Übernehme $quelle (alle Ordner) in die Mail-Ablage – vorhandene Mails bleiben erhalten."
+    for d in "$quelle" "$quelle"/.[!.]*/; do
+      [[ -d "$d/cur" ]] && rsync -a --ignore-existing "$d/cur/" "$ziel/cur/"
+      [[ -d "$d/new" ]] && rsync -a --ignore-existing "$d/new/" "$ziel/cur/"
+    done
+    chown -R vmail:vmail "$ziel"
+    doveadm force-resync -u "$ARCHIV_BENUTZER" ablage
+    echo "  Ablage: $(doveadm -f flow mailbox status -u "$ARCHIV_BENUTZER" messages ablage 2>/dev/null)"
+    return
+  fi
   [[ "$adresse" =~ ^[a-z0-9._+-]+@[a-z0-9.-]+$ ]] || { echo "Ungültige Adresse: $adresse" >&2; exit 2; }
   [[ -d "$quelle/cur" || -d "$quelle/new" ]] || { echo "$quelle ist kein Maildir (cur/, new/ fehlen)." >&2; exit 2; }
   nr="$(sql "SELECT nummer FROM dovecot_benutzer WHERE benutzer = '$adresse'")"
