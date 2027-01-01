@@ -328,6 +328,11 @@ class Seite(models.Model):
         Kreis, verbose_name="Nur für Kreis", null=True, blank=True,
         on_delete=models.PROTECT, related_name="seiten", help_text=KREIS_HILFE,
     )
+    datum_zeigen = models.BooleanField(
+        "Datum anzeigen", default=True,
+        help_text="Ausschalten für feste Seiten wie Kontakt oder Impressum: Das Datum erscheint dann "
+                  "weder auf der Seite noch in Übersichten und Suchergebnissen.",
+    )
     angeheftet = models.BooleanField(
         "Auf der Startseite oben anheften", default=False,
         help_text="Steht auf der Startseite vor allen anderen Beiträgen (mehrere angeheftete: "

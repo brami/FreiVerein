@@ -12,7 +12,7 @@ legt Stufen, Korrekturen, Menüs und Startseite fest:
       "tags": {"News": "Öffentlich", "Vorstand": "Vorstand"},   # Tag -> Stufe (höchste gilt)
       "ersetzen": [["Mitgleider", "Mitglieder"]], # in Titeln und Texten
       "seiten": {"14": {"titel": "Aufnahmeantrag", "kurzadresse": "aufnahmeantrag",
-                        "stufe": "Öffentlich", "angeheftet": false},
+                        "stufe": "Öffentlich", "angeheftet": false, "datum_zeigen": false},
                  "9": {"weglassen": true}},
       "webseite": {"impressum": 4, "datenschutz": 5},
       "startseite": {"titel": "Willkommen", "inhalt": "<p>…</p>"},
@@ -242,6 +242,8 @@ class Command(BaseCommand):
         s.stufe, self._stufe_grund = self._stufe_fuer(nid, a)
         if "angeheftet" in a:
             s.angeheftet = a["angeheftet"]
+        if "datum_zeigen" in a:
+            s.datum_zeigen = a["datum_zeigen"]
         datei = self.dir / f"node-{nid}.html"
         roh = datei.read_text(encoding="utf-8") if datei.exists() else ""
         if not roh.strip():

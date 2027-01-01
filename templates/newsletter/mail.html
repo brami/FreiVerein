@@ -5,7 +5,7 @@
   {% if versand.ankuendigung %}
     <div style="background: #f5f5f5; border-left: 4px solid #b5121b; padding: .6rem 1rem; margin-bottom: 1.5rem;">{{ versand.ankuendigung|linebreaksbr }}</div>
   {% endif %}
-  <p style="color: #666; font-size: .9rem; margin: 0;">{{ seite.datum|date:"j. F Y" }}</p>
+  {% if seite.datum_zeigen %}<p style="color: #666; font-size: .9rem; margin: 0;">{{ seite.datum|date:"j. F Y" }}</p>{% endif %}
   <h1 style="font-size: 1.5rem; margin: .2rem 0 1rem;">{{ seite.titel }}</h1>
   {% if versand.modus == "volltext" %}
     <div>{{ inhalt|safe }}</div>

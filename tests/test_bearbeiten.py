@@ -37,6 +37,7 @@ def formdaten(**werte):
     daten = {
         "titel": "Einladung zur Mitgliederversammlung",
         "datum": "2026-03-01",
+        "datum_zeigen": "on",
         "stufe": formwert(FOERDERMITGLIEDER),
         "inhalt": "<h2>Tagesordnung</h2><ol><li>Bericht</li></ol>",
         "anhang-TOTAL_FORMS": "0",
@@ -266,3 +267,21 @@ def test_anheften_im_formular(client, vorstand, seite):
     client.post(reverse("seite_bearbeiten", args=[seite.pk]), formdaten())
     seite.refresh_from_db()
     assert not seite.angeheftet
+
+
+def test_datum_anzeigen_schalter(client, vorstand):
+    client.force_login(vorstand)
+    r = client.get(reverse("seite_neu"))
+    assert 'name="datum_zeigen"' in r.content.decode() and "checked" in r.content.decode()   # Standard: an
+    client.post(reverse("seite_neu"), formdaten(titel="Kontakt", stufe=""))
+    s = Seite.objects.get(titel="Kontakt")
+    assert s.datum_zeigen
+    html = client.get(s.get_absolute_url()).content.decode()
+    assert '<time datetime="2026-03-01">' in html
+    daten = formdaten(titel="Kontakt", stufe="")
+    del daten["datum_zeigen"]                                             # Haken entfernt
+    client.post(reverse("seite_bearbeiten", args=[s.pk]), daten)
+    s.refresh_from_db()
+    assert not s.datum_zeigen
+    assert '<time datetime="2026-03-01">' not in client.get(s.get_absolute_url()).content.decode()
+    assert '<time datetime="2026-03-01">' not in client.get(reverse("aktuelles")).content.decode()

@@ -13,7 +13,7 @@
       <div class="vorschau-text">
       <p class="meta">
         {% if s.angeheftet %}<span class="marke-angeheftet">Angeheftet</span>{% endif %}
-        <time datetime="{{ s.datum|date:'Y-m-d' }}">{{ s.datum|date:"j. F Y" }}</time>
+        {% if s.datum_zeigen %}<time datetime="{{ s.datum|date:'Y-m-d' }}">{{ s.datum|date:"j. F Y" }}</time>{% endif %}
         {% if s.stufe %}<span class="marke-stufe">{{ s.stufe.name }}</span>{% endif %}
         {% if s.kreis %}<span class="marke-stufe">Kreis {{ s.kreis.name }}</span>{% endif %}
       </p>
