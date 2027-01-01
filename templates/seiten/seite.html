@@ -28,7 +28,7 @@
   {% endif %}
   <article class="seite">
     <p class="meta">
-      <time datetime="{{ seite.datum|date:'Y-m-d' }}">{{ seite.datum|date:"j. F Y" }}</time>
+      {% if seite.datum_zeigen %}<time datetime="{{ seite.datum|date:'Y-m-d' }}">{{ seite.datum|date:"j. F Y" }}</time>{% endif %}
       {% if seite.stufe %}<span class="marke-stufe">{{ seite.stufe.name }}</span>{% endif %}
       {% if seite.kreis %}<span class="marke-stufe">Kreis {{ seite.kreis.name }}</span>{% endif %}
     </p>

@@ -19,7 +19,7 @@
       <article class="treffer">
         <h2><a href="{{ t.seite.get_absolute_url }}">{{ t.seite.titel }}</a></h2>
         <p class="meta">
-          <time datetime="{{ t.seite.datum|date:'Y-m-d' }}">{{ t.seite.datum|date:"j. F Y" }}</time>
+          {% if t.seite.datum_zeigen %}<time datetime="{{ t.seite.datum|date:'Y-m-d' }}">{{ t.seite.datum|date:"j. F Y" }}</time>{% endif %}
           {% if t.seite.stufe %}<span class="marke-stufe">{{ t.seite.stufe.name }}</span>{% endif %}
         </p>
         {% if t.ausschnitt %}<p class="ausschnitt">{{ t.ausschnitt }}</p>{% endif %}

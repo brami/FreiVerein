@@ -61,7 +61,7 @@ PLAN = {
         "5": {"titel": "Datenschutz", "kurzadresse": "datenschutz", "stufe": "Öffentlich"},
         "9": {"weglassen": True},
         "14": {"kurzadresse": "aufnahmeantrag", "stufe": "Öffentlich"},
-        "17": {"stufe": "Öffentlich", "angeheftet": True},
+        "17": {"stufe": "Öffentlich", "angeheftet": True, "datum_zeigen": False},
     },
     "webseite": {"datenschutz": 5},
     "startseite": {"titel": "Willkommen", "inhalt": "<p>Förderverein</p>"},
@@ -133,6 +133,7 @@ def test_seiten_mit_datum_stufe_und_kurzadresse(export):
     assert seite(6).stufe == vorstand                                    # strengster Tag gewinnt
     assert seite(7).stufe is None
     assert seite(17).stufe is None and seite(17).angeheftet
+    assert not seite(17).datum_zeigen and seite(1).datum_zeigen
     assert seite(17).kurzadresse == "spenden"                            # aus /Spenden
     a = seite(14)
     assert a.titel == "Aufnahmeantrag" and a.kurzadresse == "aufnahmeantrag"

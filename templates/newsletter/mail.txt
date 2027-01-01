@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 
 {% endif %}{{ seite.titel }}
-{{ seite.datum|date:"j. F Y" }}
+{% if seite.datum_zeigen %}{{ seite.datum|date:"j. F Y" }}{% endif %}
 
 {% if versand.modus == "volltext" %}{{ inhalt_text }}{% else %}{{ seite.vorschau }}{% endif %}
 
