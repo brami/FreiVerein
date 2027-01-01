@@ -7,6 +7,9 @@ Nummern werden nicht neu vergeben.
 
 - [ ] **FV-3 Stufe 2** (Mittel) Dynamisches Pflichtenheft für Kunden (mehrseitig, Fortschritt)
   - Grundlage aus Stufe 1 vorhanden; Konzept [`docs/konzepte/formulare.md`](docs/konzepte/formulare.md)
+- [ ] **FV-10** (Niedrig) „Neue Seite“ im Konto-Menü oben rechts (neben „Verwaltung“) für alle, die
+  bearbeiten dürfen – bisher steht der Knopf nur auf der Startseite und unter Aktuelles, daher wirkt
+  es, als könne der Vorstand keine Seiten anlegen (Rückmeldung Kreuzau, 01.01.2027)
 - [ ] **FV-8** (Niedrig) JSON-Editor für den Aufbau der Formulare: Farben, Zeilennummern, Einklappen,
   Fehler an der Stelle (z. B. CodeMirror, lokal mitgeliefert wegen CSP) – lohnt erst bei vielen oder
   großen Formularen
