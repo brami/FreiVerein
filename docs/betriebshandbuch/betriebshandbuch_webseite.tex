@@ -1198,6 +1198,21 @@ Die Weboberfläche von rspamd (Statistik, Verlauf) ist nur über einen SSH-Tunne
 erreichbar: \cmd{ssh -L 11334:127.0.0.1:11334 fkjs@<server>}, dann
 \url{http://localhost:11334}; Passwort: \cmd{sudo grep RSPAMD /etc/fv-mail/mail.env}.
 
+\paragraph{Tagesbericht.} Jeden Morgen um 06:40 schickt der Mailserver einen Bericht über den
+Vortag an die Betreuung (\cmd{POSTMASTER} in \pfad{/etc/fv-mail/mail.env}, sonst
+\cmd{postmaster@}): angenommene und verschickte Mails, Zustellungen, nicht Zustellbares,
+als Spam markierte, abgelehnte (Spam oder Anhang, sonstige) und per Greylisting
+zurückgestellte Mails, Warteschlange, Restlaufzeit des Zertifikats, dazu die Auswertung von
+\cmd{eximstats} (häufigste Absender, Ziele, Ablehnungsgründe). Warnungen (Warteschlange über
+20, eingefrorene Mails, Zertifikat unter 21 Tagen, Dienst aus) stehen oben und im Betreff.
+Einstellung \cmd{MAIL\_BERICHT="taeglich"} (Standard), \cmd{"warnungen"} (nur mit Warnung)
+oder \cmd{"aus"}. Die Zahlen liegen außerdem in \pfad{/var/lib/fv-mail/bericht.env}, z.\,B.\
+für einen Zustandsbericht von außen.
+\begin{befehl}
+sudo fv-mail bericht --ausgeben              # gestern, nur anzeigen
+sudo fv-mail bericht 2027-01-15 --ausgeben   # bestimmter Tag (Protokolle: 10 Tage)
+\end{befehl}
+
 \subsection{Häufige Störungen}
 
 \begin{description}[style=nextline,leftmargin=0pt,itemsep=0.5\baselineskip]
@@ -1555,6 +1570,7 @@ Webseite (Vorstandsanleitung). Für die Betreuung bleiben:
 \begin{tabularx}{\textwidth}{@{}>{\ttfamily\raggedright}p{70mm}X@{}}
 \toprule
 sudo fv-mail import <maildir> <adresse> & vorhandene Mails in ein Postfach übernehmen \\
+sudo fv-mail bericht --ausgeben         & Tagesbericht von gestern anzeigen \\
 sudo fv-mail sync                       & Abgleich sofort statt nach 5 Minuten \\
 sudo exim -Mrm <id>                     & eine Mail aus der Warteschlange löschen \\
 sudo doveadm quota get -u <adresse>     & Belegung eines Postfachs \\
