@@ -2873,6 +2873,8 @@ archiv_rechte() {
   done < <(sql "SELECT benutzer FROM dovecot_ablage_leser ORDER BY 1" 2>/dev/null || true)
   # auch Ordner abgeschalteter Archive: nur noch für das Archivpostfach
   for datei in "$ARCHIV"/.*/; do
+    # ohne Treffer bleibt das Muster stehen (bash 5.2 überspringt . und ..) – sonst entstünde ein Ordner „*“
+    [[ -d "$datei" ]] || continue
     name="$(basename "$datei")"; name="${name#.}"
     [[ "$name" == "" || "$name" == "." || "$name" == ".." ]] && continue
     [[ -v "rechte[$name]" ]] || rechte["$name"]=""
