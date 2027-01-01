@@ -588,3 +588,5 @@ def test_unbound_vertrauensanker_vor_checkconf():
     teil = MAIL.split('step "Mailserver: DNS-Resolver (unbound, DNSSEC)"')[1]
     assert teil.index("if [[ ! -s /var/lib/unbound/root.key ]]") < teil.index("\n  unbound-checkconf >/dev/null")
     assert "unbound-anchor -a /var/lib/unbound/root.key || true" in teil
+    assert "command -v unbound-anchor" in teil                          # eigenes Paket in Debian 13
+    assert " unbound dns-root-data " in MAIL                             # Anker aus dem Paket
