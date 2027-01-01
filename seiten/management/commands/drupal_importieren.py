@@ -18,7 +18,8 @@ legt Stufen, Korrekturen, Menüs und Startseite fest:
       "startseite": {"titel": "Willkommen", "inhalt": "<p>…</p>"},
       "menue": [{"ort": "kopf", "beschriftung": "Satzung", "seite": 10},
                 {"ort": "kopf", "beschriftung": "Aktuelles", "adresse": "/aktuelles/"}],
-      "weiterleitungen": {"pdf/Aufnahmeantrag.pdf": 14, "anleitung": null}
+      "weiterleitungen": {"pdf/Aufnahmeantrag.pdf": 14, "anleitung": null},
+      "dateien": {"14": [12]}                     # Datei (fid) zusätzlich an diese Seite hängen
     }
 
 Seiten werden im Plan mit ihrer Drupal-Nummer (nid) genannt. Ein zweiter Lauf
@@ -209,7 +210,7 @@ class Command(BaseCommand):
 
         # Texte: Links auf alte Adressen und Dateien umschreiben (erst jetzt sind alle Seiten da)
         for nid, s in self.neu.items():
-            neu = self._links(s.inhalt)
+            neu = self._links(s.inhalt, s)
             if neu != s.inhalt:
                 s.inhalt = neu
                 s._change_reason = GRUND + " (Links angepasst)"
@@ -262,7 +263,14 @@ class Command(BaseCommand):
     def _dateien(self, nid, s):
         vorhanden = set(s.anhaenge.values_list("dateiname", flat=True))
         gesehen = set()
-        for z in self.dateien.get(nid, []):
+        zusatz = []
+        for fid in self.plan.get("dateien", {}).get(nid, []):
+            z = next((z for zs in self.dateien.values() for z in zs if z["fid"] == str(fid)), None)
+            if z is None:
+                self.warnung(f"node/{nid}: Datei {fid} aus dem Plan gibt es im Export nicht.")
+            else:
+                zusatz.append(z)
+        for z in self.dateien.get(nid, []) + zusatz:
             if z["fid"] in gesehen or SYSTEMDATEIEN.match(z.get("uri", "")):
                 continue
             gesehen.add(z["fid"])
@@ -296,14 +304,17 @@ class Command(BaseCommand):
             if f:
                 f.storage.delete(f.name)
 
-    def _links(self, html):
+    def _links(self, html, seite):
         def ersetze(m):
             ziel = unquote(m.group(2))
             pfad = re.sub(r"^https?://[^/]+", "", ziel)
             # Dateien: /system/files/…, /sites/default/files/…
             d = re.match(r"^/(?:system/files|sites/[^/]+/files)/(.+)$", pfad)
             if d:
-                an = self.anhaenge.get(Path(d.group(1)).name)
+                name = Path(d.group(1)).name
+                # lieber der Anhang dieser Seite, sonst der gleichnamige einer anderen
+                an = next((a for a in seite.anhaenge.all() if a.dateiname == name), None) \
+                    or self.anhaenge.get(name)
                 if an:
                     return f'{m.group(1)}"{an.get_absolute_url()}"'
                 self.warnung(f"Link auf Datei {pfad} ohne passenden Anhang – bleibt stehen.")
