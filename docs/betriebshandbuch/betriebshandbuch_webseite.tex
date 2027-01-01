@@ -165,7 +165,7 @@ certbot.timer             & verlängert das Zertifikat für \cmd{mail.<domain>} 
 /etc/caddy/Caddyfile       & wird von \cmd{fv-web-update} geschrieben -- nicht von Hand ändern \\
 \midrule
 /var/vmail/konten/<nr>     & Postfach des Kontos Nummer \cmd{<nr>} (Maildir) \\
-/var/vmail/archiv          & Archive der Verteiler \\
+/var/vmail/archiv          & Archive der Verteiler und Mail-Ablage (Ordner \cmd{ablage}) \\
 /etc/fv-mail/mail.env      & Mailserver: Rechnername, DKIM-Selektor, Geheimnisse (nur root) \\
 /etc/fv-mail/dkim, /tls    & DKIM-Schlüssel, Zertifikat für \cmd{mail.<domain>} \\
 /etc/fv-mail/aliases       & Ziel für postmaster@, abuse@, root@ (die Betreuung) \\
@@ -187,8 +187,8 @@ certbot.timer             & verlängert das Zertifikat für \cmd{mail.<domain>} 
     die für sie bestimmten Sichten lesen (Adressen, Verteiler, Passwort-Hashes), nichts
     schreiben. Die Leserechte vergibt \cmd{fv-web-update} bei jeder Installation neu.
   \item[\cmd{vmail} (Linux)] Besitzer aller Postfächer.
-  \item[\cmd{fv-archiv@<domain>}] internes Postfach für die Archive der Verteiler; keine
-    Anmeldung möglich.
+  \item[\cmd{fv-archiv@<domain>}] internes Postfach für die Archive der Verteiler und die
+    Mail-Ablage; keine Anmeldung möglich.
   \item[Administrator der Webseite] Konto der Webseite mit vollen Rechten
     (\emph{Superuser}); sieht zusätzlich \emph{Stufen} und \emph{Einstellungen der
     Webseite}. Anlegen siehe Abschnitt~\ref{sec:verwaltung}.
@@ -1203,6 +1203,23 @@ Die Weboberfläche von rspamd (Statistik, Verlauf) ist nur über einen SSH-Tunne
 erreichbar: \cmd{ssh -L 11334:127.0.0.1:11334 fkjs@<server>}, dann
 \url{http://localhost:11334}; Passwort: \cmd{sudo grep RSPAMD /etc/fv-mail/mail.env}.
 
+\paragraph{Mail-Ablage.} Von jedem Postfach mit \emph{Kopie in die Ablage} (beim Konto unter
+\emph{Postfach und Vereinsmails}, Standard: an) legt der Mailserver jede eingehende und jede
+verschickte Mail zusätzlich im Archiv ab, Ordner \cmd{ablage} -- Rückfallebene für den Notfall
+und Gedächtnis des Vereins, z.\,B.\ nach einem Vorstandswechsel. Spam kommt nicht hinein; geht
+eine Mail an mehrere Postfächer, liegt sie nur einmal dort. Einstellungen unter
+\emph{Verwaltung} $\rightarrow$ \emph{Mail-Ablage} (nur Administratoren): \emph{Ablage führen},
+\emph{Aufbewahrung (Tage)} (leer = unbegrenzt) und \emph{Lesen dürfen} -- \textbf{Standard:
+niemand}. Im Notfall entweder die betreffende Person eintragen (sie sieht die Ablage dann im
+Mailprogramm unter \emph{Archiv}, nur lesend; danach wieder austragen) oder die Mails auf dem
+Server heraussuchen: \pfad{/var/vmail/archiv/Maildir/.ablage/cur/} (eine Datei je Mail,
+\cmd{sudo grep -l} nach Absender oder Betreff). Die Personen sehen auf ihrer Kontoseite, dass
+ihre Mails in die Ablage kopiert werden. In der Datenschutzerklärung und der Nutzungsordnung
+erwähnen (Vereinspostfächer nur dienstlich). Eine alte Ablage (Maildir) übernimmt
+\begin{befehl}
+sudo fv-mail import /tmp/ablage ablage       # alle Ordner zusammen in den Ordner ablage
+\end{befehl}
+
 \paragraph{Tagesbericht.} Jeden Morgen um 06:40 schickt der Mailserver einen Bericht über den
 Vortag an die Betreuung (\cmd{POSTMASTER} in \pfad{/etc/fv-mail/mail.env}, sonst
 \cmd{postmaster@}): angenommene und verschickte Mails, Zustellungen, nicht Zustellbares,
@@ -1575,6 +1592,7 @@ Webseite (Vorstandsanleitung). Für die Betreuung bleiben:
 \begin{tabularx}{\textwidth}{@{}>{\ttfamily\raggedright}p{70mm}X@{}}
 \toprule
 sudo fv-mail import <maildir> <adresse> & vorhandene Mails in ein Postfach übernehmen \\
+sudo fv-mail import <maildir> ablage    & alte Ablage in die Mail-Ablage übernehmen \\
 sudo fv-mail bericht --ausgeben         & Tagesbericht von gestern anzeigen \\
 sudo fv-mail sync                       & Abgleich sofort statt nach 5 Minuten \\
 sudo exim -Mrm <id>                     & eine Mail aus der Warteschlange löschen \\

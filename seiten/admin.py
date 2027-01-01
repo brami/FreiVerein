@@ -22,8 +22,8 @@ from . import rechte
 from .konto import mails_werden_verschickt, sende_einladung
 from . import mail
 from .forms import KurzadresseFeld, nur_aktive_formulare
-from .models import (AdressSperre, Alias, Anhang, Antwort, Formular, Kreis, Menuepunkt, Profil, Seite, Stufe,
-                     Verteiler, Webseite, Weiterleitung)
+from .models import (Ablage, AdressSperre, Alias, Anhang, Antwort, Formular, Kreis, Menuepunkt, Profil, Seite,
+                     Stufe, Verteiler, Webseite, Weiterleitung)
 
 User = get_user_model()
 
@@ -148,6 +148,31 @@ class NurAdministrator:
         return self._admin(request)
 
 
+@admin.register(Ablage)
+class AblageAdmin(NurAdministrator, admin.ModelAdmin):
+    """Mail-Ablage: genau ein Eintrag, nur für Administratoren (Freigabe zum Lesen!)."""
+
+    fields = ("aktiv", "tage", "leser")
+    filter_horizontal = ("leser",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "leser":
+            kwargs["queryset"] = User.objects.filter(is_active=True, profil__vereins_email__isnull=False)
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    def has_add_permission(self, request, *args):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        from django.shortcuts import redirect
+        if not self._admin(request):
+            raise PermissionDenied
+        return redirect("admin:seiten_ablage_change", Ablage.aktuell().pk)
+
+
 @admin.register(Weiterleitung)
 class WeiterleitungAdmin(NurAdministrator, admin.ModelAdmin):
     """Alte Adressen → Seiten. Löschen gibt eine Adresse frei (z. B. die
@@ -194,7 +219,7 @@ class EindeutigeEmail:
 class ProfilForm(forms.ModelForm):
     class Meta:
         model = Profil
-        fields = ["vereins_email", "zustellung"]
+        fields = ["vereins_email", "zustellung", "ablage"]
 
     def clean_vereins_email(self):
         adresse = (self.cleaned_data.get("vereins_email") or "").strip().lower() or None
@@ -215,7 +240,7 @@ class ProfilInline(admin.StackedInline):
     max_num = 1
     verbose_name = "Postfach und Vereinsmails"
     verbose_name_plural = "Postfach und Vereinsmails"
-    fields = ("vereins_email", "zustellung", "postfach_hinweis")
+    fields = ("vereins_email", "zustellung", "ablage", "postfach_hinweis")
     readonly_fields = ("postfach_hinweis",)
 
     @admin.display(description="Postfach")

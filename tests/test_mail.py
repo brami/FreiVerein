@@ -646,3 +646,76 @@ def test_postfach_geloescht_entfernt_plusadressen():
     mail.plusadressen_einlesen(f"max+shop@{DOM}")
     mail.postfach_geloescht(max_)
     assert not PlusAdresse.objects.exists()
+
+
+# ------------------------------------------------------------- Mail-Ablage
+
+def test_ablage_standard_an_und_abschaltbar():
+    from seiten.models import Ablage
+    vera = konto("vera", f"vera@{DOM}")
+    konto("ohne")                                                        # ohne Postfach
+    aus = konto("aus", f"aus@{DOM}")
+    Profil.objects.filter(user=aus).update(ablage=False)
+    weg = konto("weg", f"weg@{DOM}")
+    weg.is_active = False
+    weg.save()
+    assert vera.profil.ablage is True
+    assert mail.mail_ablage() == {(f"vera@{DOM}",)}
+    assert mail.ablage_leser() == set()                                   # Standard: niemand
+    a = Ablage.aktuell()
+    a.aktiv = False
+    a.save()
+    assert mail.mail_ablage() == set()
+    a.aktiv = True
+    a.save()
+    a.leser.add(vera, konto("ohne2"))                                     # ohne Postfach: wirkungslos
+    assert mail.ablage_leser() == {(f"vera@{DOM}",)}
+
+
+@pytest.mark.skipif(connection.vendor != "postgresql", reason="Sichten gibt es nur in PostgreSQL")
+def test_ablage_sichten_stimmen_mit_python_ueberein():
+    from seiten.models import Ablage
+    vera = konto("vera", f"vera@{DOM}")
+    aus = konto("aus", f"aus@{DOM}")
+    Profil.objects.filter(user=aus).update(ablage=False)
+    assert _sicht("mail_ablage") == mail.mail_ablage() == {(f"vera@{DOM}",)}   # ohne Eintrag: an
+    assert _sicht("mail_ablage_einstellung") == {(True, None)}
+    a = Ablage.aktuell()
+    a.tage = 3650
+    a.save()
+    a.leser.add(vera)
+    assert _sicht("mail_ablage_einstellung") == {(True, 3650)}
+    assert _sicht("dovecot_ablage_leser") == mail.ablage_leser() == {(f"vera@{DOM}",)}
+    a.aktiv = False
+    a.save()
+    assert _sicht("mail_ablage") == mail.mail_ablage() == set()
+
+
+def test_verteiler_ablage_reserviert():
+    from django.core.exceptions import ValidationError as VE
+    with pytest.raises(VE, match="reserviert"):
+        mail.adresse_pruefen(f"ablage@{DOM}", verteiler=Verteiler())
+    assert mail.adresse_pruefen(f"ablage@{DOM}", user=konto("x")) == f"ablage@{DOM}"  # als Alias/Postfach frei
+
+
+def test_ablage_auf_der_kontoseite(client):
+    from seiten.models import Ablage
+    vera = konto("vera", f"vera@{DOM}")
+    client.force_login(vera)
+    html = client.get(reverse("konto")).content.decode()
+    assert "Mail-Ablage: Jede Mail" in html and "Sie dürfen die Mail-Ablage lesen" not in html
+    Ablage.aktuell().leser.add(vera)
+    assert "Sie dürfen die Mail-Ablage lesen" in client.get(reverse("konto")).content.decode()
+
+
+def test_ablage_admin_nur_fuer_administratoren(client):
+    vorstand = konto("vorstand", f"vorstand1@{DOM}", gruppe="Vorstand")
+    vorstand.is_staff = True
+    vorstand.save()
+    client.force_login(vorstand)
+    assert client.get("/verwaltung/seiten/ablage/").status_code in (302, 403)
+    chef = User.objects.create_superuser("chef", "chef@example.org", "x")
+    client.force_login(chef)
+    r = client.get("/verwaltung/seiten/ablage/")
+    assert r.status_code == 302 and r["Location"].endswith("/seiten/ablage/1/change/")
+    assert client.get(r["Location"]).status_code == 200

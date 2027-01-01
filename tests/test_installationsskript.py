@@ -555,3 +555,20 @@ def test_profil_signatur_eigenes_zertifikat():
     profil = next(t for t in teile if "fv-profil" in t)
     assert "/etc/fv-web/profil-signatur/privkey.pem" in profil and "-m 640 -o root -g fvweb" in profil
     assert "/etc/fv-mail/tls" not in profil
+
+
+def test_mail_ablage_im_mailserver():
+    exim = _heredoc(MAIL, "EXIM")
+    router = exim.split("fv_ablage_kopie:")[1].split("\n\n")[0]
+    assert "unseen" in router and "mail_ablage WHERE adresse = 'FV_RCPT'" in router
+    assert "data = fv-archiv+ablage@FV_DOMAIN" in router and "acl_m_spam" in router
+    assert exim.index("fv_ablage_kopie:") < exim.index("fv_postfach:")
+    filt = _heredoc(MAIL, "FILTER")
+    assert "mail_ablage WHERE adresse = '${quote_pgsql:${lc:$authenticated_id}}'" in filt
+    assert 'unseen deliver "fv-archiv+ablage@@DOMAIN@"' in filt
+    assert TEXT.count("'exim_plus_gesperrt', 'mail_archive', 'mail_ablage') LOOP") == 2
+    fvmail = _heredoc(MAIL, "FVMAIL")
+    rechte = _funktion(fvmail, "archiv_rechte")
+    assert 'rechte[ablage]=""' in rechte and "dovecot_ablage_leser" in rechte
+    assert "mailbox ablage savedbefore" in _funktion(fvmail, "taeglich")
+    assert '"$adresse" == ablage' in _funktion(fvmail, "uebernehmen")
