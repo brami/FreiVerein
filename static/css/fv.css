@@ -81,19 +81,39 @@ body.hat-seitenleiste.breite-voll { --rahmen-breite: none; }
                   padding: .35rem .9rem; color: var(--text); text-decoration: none; white-space: nowrap; }
 .konto-menue li a:hover, .konto-menue li button.link:hover { color: var(--akzent); background: var(--hell); }
 .konto-menue li + li:last-child { border-top: 1px solid var(--linie); margin-top: .2rem; padding-top: .2rem; }
-/* Kopfzeile mit Logo, Kopfbild und Links rechts (FV-5) */
+/* Kopfzeile (FV-5): Logo | Name, Slogan, Kopfbild | Konto und Links rechts.
+   Logo und Name schrumpfen nie; das Kopfbild nimmt nur den Platz, der übrig ist (wird beschnitten). */
 .kopf .kopfzeile { flex-wrap: nowrap; }
-.marke { display: flex; align-items: center; gap: .8rem; flex: 0 1 auto; min-width: 0; }
-.marke-text { min-width: 0; max-width: 42rem; }   /* langer Slogan bricht um statt die Zeile zu füllen */
-.marke .logo { display: block; max-height: 4rem; max-width: 14rem; width: auto; height: auto; }
-.kopfbild { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; }
-.kopfbild img { display: block; width: 100%; max-height: 5rem; object-fit: cover; object-position: left center; }
+.kopf-logo { flex: none; display: block; line-height: 0; }
+.kopf-logo .logo { display: block; max-height: 4rem; max-width: 14rem; width: auto; height: auto; }
+.kopf-mitte { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 1rem; }
+.marke { display: block; flex: 0 1 auto; min-width: min(12rem, 100%); }
+.marke-text { display: block; max-width: 42rem; }   /* langer Slogan bricht um statt die Zeile zu füllen */
+.kopfbild { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; }
+.kopfbild img { display: block; width: 100%; height: 100%; max-height: 5rem; object-fit: cover; object-position: left center; }
 .kopf-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; flex: none; }
+/* Breites Fenster mit Seitenleiste links (--leiste-spalten gesetzt): der Kopf nutzt dasselbe Raster
+   wie der Inhalt – Logo über der Leiste, Name/Kopfbild über dem Text, Konto über der rechten Spalte. */
+.kopf .kopfzeile { max-width: var(--leiste-rahmen, var(--rahmen-breite, var(--breite))); }
+@media (min-width: 81rem) {
+  body.hat-seitenleiste.breite-schmal .kopfzeile { display: grid; grid-template-columns: var(--leiste-spalten); column-gap: 2rem; }
+}
+@media (min-width: 93rem) {
+  body.hat-seitenleiste.breite-mittel .kopfzeile { display: grid; grid-template-columns: var(--leiste-spalten); column-gap: 2rem; }
+}
+@media (min-width: 109rem) {
+  body.hat-seitenleiste.breite-breit .kopfzeile { display: grid; grid-template-columns: var(--leiste-spalten); column-gap: 2rem; }
+}
+body.hat-seitenleiste .kopfzeile > .kopf-logo { grid-column: 1; justify-self: start; max-width: 100%; }
+body.hat-seitenleiste .kopfzeile > .kopf-logo .logo { max-width: 100%; }
+body.hat-seitenleiste .kopfzeile > .kopf-mitte { grid-column: 2; }
+body.hat-seitenleiste .kopfzeile > .kopf-rechts { grid-column: 3; justify-self: end; }
 .menue-rechts { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .95rem; }
 .menue-rechts a { color: var(--text); text-decoration: none; }
 .menue-rechts a:hover, .menue-rechts a[aria-current="page"] { color: var(--akzent); }
 @media (max-width: 40rem) {
   .kopf .kopfzeile { flex-wrap: wrap; }
+  .kopf-mitte { flex: 1 1 12rem; }
   .kopfbild { display: none; }
   .kopf-rechts { align-items: flex-start; }
 }

@@ -61,7 +61,10 @@ def test_logo_wird_neu_geschrieben_und_ausgeliefert(client):
     assert url.startswith("/ueber/bild/logo/")
     r = client.get(url)
     assert r.status_code == 200 and "immutable" in r["Cache-Control"]
-    assert f'<img class="logo" src="{url}" alt="">' in html(client)
+    h = html(client)
+    assert f'<img class="logo" src="{url}" alt="">' in h
+    # Logo-Link doppelt zum Namen: für Screenreader und Tab-Taste ausgeblendet
+    assert '<a class="kopf-logo" href="/" tabindex="-1" aria-hidden="true">' in h
     # falscher Dateiname, falsche Art
     assert client.get("/ueber/bild/logo/anders.jpg").status_code == 404
     assert client.get(url.replace("/logo/", "/kopfbild/")).status_code == 404
@@ -88,6 +91,7 @@ def test_name_ausblenden_nutzt_alt_text(client):
     w.save()
     h = html(client)
     assert 'alt="deb-support"' in h and '<span class="name">' not in h
+    assert '<a class="kopf-logo" href="/">' in h                      # einziger Link zur Startseite
 
 
 def test_name_bleibt_ohne_logo_trotz_schalter(client):
@@ -241,3 +245,26 @@ def test_konto_menue_ohne_bearbeitungsrecht(client):
     client.force_login(u)
     h = html(client)
     assert "<summary>m</summary>" in h and reverse("admin:index") not in h
+
+
+def test_kopf_aufbau_logo_mitte_rechts(client):
+    """Logo, Mitte (Name/Slogan, Kopfbild) und rechts sind getrennte Teile – im Raster der Seitenleiste."""
+    w = Webseite.aktuell()
+    w.logo, w.kopfbild = bild(), bild("band.jpg", (3000, 200))
+    w.save()
+    h = html(client)
+    i_logo, i_mitte, i_bild, i_rechts = (h.index(x) for x in
+        ('class="kopf-logo"', 'class="kopf-mitte"', 'class="kopfbild"', 'class="kopf-rechts"'))
+    assert i_logo < i_mitte < i_bild < i_rechts
+
+
+def test_kopf_css_raster_und_nicht_schrumpfen():
+    from pathlib import Path
+    from django.conf import settings
+    css = (Path(settings.BASE_DIR) / "static/css/fv.css").read_text()
+    assert ".kopf-logo { flex: none;" in css                          # Logo schrumpft nie
+    assert ".kopfbild { flex: 1 1 0;" in css                          # Kopfbild nimmt nur den Rest
+    for breite in ("schmal", "mittel", "breit"):
+        assert (f"body.hat-seitenleiste.breite-{breite} .kopfzeile {{ display: grid; "
+                "grid-template-columns: var(--leiste-spalten);") in css
+    assert "body.hat-seitenleiste .kopfzeile > .kopf-logo { grid-column: 1;" in css
