@@ -2753,7 +2753,7 @@ SIEVE
   ln -sfn sieve/archiv.sieve /var/vmail/archiv/.dovecot.sieve; chown -h vmail:vmail /var/vmail/archiv/.dovecot.sieve
   systemctl enable dovecot >/dev/null; systemctl restart dovecot
   log "Dovecot läuft (IMAPS 993, ManageSieve 4190): $(systemctl is-active dovecot)"
-  if doveadm user "fv-archiv@$MAIL_DOMAIN" >/dev/null 2>&1 && doveadm user -m '*' >/dev/null 2>&1; then
+  if doveadm user "fv-archiv@$MAIL_DOMAIN" >/dev/null 2>&1 && doveadm user '*' >/dev/null 2>&1; then
     log "Datenbankzugriff von Dovecot: in Ordnung ($(doveadm user '*' 2>/dev/null | grep -c . || true) Postfächer)."
   else
     log "WARNUNG: Dovecot findet die Postfächer nicht – Protokoll: journalctl -u dovecot"

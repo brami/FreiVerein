@@ -597,3 +597,8 @@ def test_dovecot24_sieve_plugins_als_block():
     dovecot = _heredoc(MAIL, "DOVECOT") if "<<'DOVECOT'" in MAIL else MAIL
     assert "sieve_plugins = " not in dovecot
     assert "sieve_plugins {\n  sieve_imapsieve = yes\n  sieve_extprograms = yes\n}" in MAIL
+
+
+def test_doveadm_ohne_option_m():
+    """Dovecot 2.4 kennt „doveadm user -m“ nicht mehr – die Prüfung meldete fälschlich „findet nicht“."""
+    assert "doveadm user -m" not in TEXT
