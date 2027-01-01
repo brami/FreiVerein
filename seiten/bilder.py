@@ -70,3 +70,37 @@ def fassungen(datei, originalname: str) -> dict[str, ContentFile]:
         daten, endung = _speichern(img, max_px)
         erg[feld] = ContentFile(daten, name=f"{stamm}{endung}")
     return erg
+
+
+# --- Favicon (Einstellungen der Webseite) --------------------------------------------------------
+
+def favicon_quadrat(img: Image.Image, max_px: int = 512) -> bytes:
+    """Quadratisches PNG mit Transparenz: nicht quadratische Bilder werden mittig eingepasst."""
+    img = img.convert("RGBA")
+    img.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
+    seite = max(img.size)
+    quadrat = Image.new("RGBA", (seite, seite), (0, 0, 0, 0))
+    quadrat.paste(img, ((seite - img.width) // 2, (seite - img.height) // 2), img)
+    puffer = BytesIO()
+    quadrat.save(puffer, "PNG", optimize=True)
+    return puffer.getvalue()
+
+
+def favicon_ico(png: bytes) -> bytes:
+    """/favicon.ico mit 16, 32 und 48 px aus dem gespeicherten PNG."""
+    img = Image.open(BytesIO(png)).convert("RGBA")
+    puffer = BytesIO()
+    groessen = [(16, 16), (32, 32), (48, 48)]
+    fassungen = [img.resize(g, Image.Resampling.LANCZOS) for g in groessen]
+    fassungen[-1].save(puffer, "ICO", sizes=groessen, append_images=fassungen[:-1])
+    return puffer.getvalue()
+
+
+def favicon_apple(png: bytes, px: int = 180) -> bytes:
+    """Symbol für Lesezeichen auf dem Smartphone: ohne Transparenz (iOS füllt sonst schwarz)."""
+    img = Image.open(BytesIO(png)).convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
+    flach = Image.new("RGB", (px, px), (255, 255, 255))
+    flach.paste(img, (0, 0), img)
+    puffer = BytesIO()
+    flach.save(puffer, "PNG", optimize=True)
+    return puffer.getvalue()
