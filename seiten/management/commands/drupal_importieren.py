@@ -17,9 +17,15 @@ legt Stufen, Korrekturen, Menüs und Startseite fest:
       "webseite": {"impressum": 4, "datenschutz": 5},
       "startseite": {"titel": "Willkommen", "inhalt": "<p>…</p>"},
       "menue": [{"ort": "kopf", "beschriftung": "Satzung", "seite": 10},
-                {"ort": "kopf", "beschriftung": "Aktuelles", "adresse": "/aktuelles/"}],
+                {"ort": "kopf", "beschriftung": "Aktuelles", "adresse": "/aktuelles/"},
+                {"ort": "kopf", "beschriftung": "Leistungen",            # ohne Ziel: nur Obermenü
+                 "unterpunkte": [{"beschriftung": "Schulungen", "seite": 14}]},
+                {"ort": "fuss", "beschriftung": "Status", "adresse": "https://…",
+                 "neues_fenster": true}],
       "weiterleitungen": {"pdf/Aufnahmeantrag.pdf": 14, "anleitung": null},
-      "dateien": {"14": [12]}                     # Datei (fid) zusätzlich an diese Seite hängen
+      "dateien": {"14": [12]},                    # Datei (fid) zusätzlich an diese Seite hängen
+      "formulare": [{"name": "Kontakt", "einleitung": "…", "empfaenger": "info@example.org",
+                     "loeschfrist_tage": 90, "aufbau": {"abschnitte": […]}, "seiten": [18]}]
     }
 
 Seiten werden im Plan mit ihrer Drupal-Nummer (nid) genannt. Ein zweiter Lauf
@@ -42,7 +48,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from seiten import kurzadressen
-from seiten.models import Anhang, Menuepunkt, Seite, Stufe, Webseite, Weiterleitung
+from seiten.models import Anhang, Formular, Menuepunkt, Seite, Stufe, Webseite, Weiterleitung
 from seiten.stufen import OEFFENTLICH
 
 GRUND = "aus Drupal übernommen"
@@ -219,6 +225,7 @@ class Command(BaseCommand):
         self._weiterleitungen(alias_von)
         self._webseite()
         self._menue()
+        self._formulare()
 
         self.stdout.write(f"{'nid':>4}  {'Aktion':<20} {'Titel':<45} {'Stufe':<32} Adresse")
         for nid, aktion, titel, stufe, adr in zeilen:
@@ -378,12 +385,52 @@ class Command(BaseCommand):
 
     def _menue(self):
         for i, m in enumerate(self.plan.get("menue", []), 1):
-            seite = self.neu.get(str(m["seite"])) if "seite" in m else None
-            if "seite" in m and seite is None:
-                self.warnung(f"Menüpunkt „{m['beschriftung']}“: Seite {m['seite']} nicht übernommen – übersprungen.")
+            ort = m.get("ort", Menuepunkt.KOPF)
+            ober = self._menuepunkt(m, ort, None, i)
+            if ober is None:
                 continue
-            Menuepunkt.objects.update_or_create(
-                ort=m.get("ort", Menuepunkt.KOPF), beschriftung=m["beschriftung"], obermenue=None,
-                defaults={"seite": seite, "adresse": m.get("adresse", "") if seite is None else "",
-                          "reihenfolge": m.get("reihenfolge", i * 10)})
+            if m.get("unterpunkte") and ort not in Menuepunkt.MIT_UNTERPUNKTEN:
+                self.warnung(f"Menüpunkt „{m['beschriftung']}“: Unterpunkte gibt es nur in Kopfzeile und "
+                             "Seitenleiste – übersprungen.")
+                continue
+            for j, u in enumerate(m.get("unterpunkte", []), 1):
+                self._menuepunkt(u, ort, ober, j)
 
+    def _menuepunkt(self, m, ort, ober, i):
+        seite = self.neu.get(str(m["seite"])) if "seite" in m else None
+        if "seite" in m and seite is None:
+            self.warnung(f"Menüpunkt „{m['beschriftung']}“: Seite {m['seite']} nicht übernommen – übersprungen.")
+            return None
+        punkt, _ = Menuepunkt.objects.update_or_create(
+            ort=ort, beschriftung=m["beschriftung"], obermenue=ober,
+            defaults={"seite": seite, "adresse": m.get("adresse", "") if seite is None else "",
+                      "reihenfolge": m.get("reihenfolge", i * 10),
+                      "neues_fenster": bool(m.get("neues_fenster", False))})
+        try:
+            punkt.full_clean()
+        except ValidationError as e:
+            self.warnung(f"Menüpunkt „{m['beschriftung']}“: {'; '.join(e.messages)}")
+        return punkt
+
+    def _formulare(self):
+        """Formulare anlegen bzw. aktualisieren (nach Name) und unter Seiten setzen."""
+        for f in self.plan.get("formulare", []):
+            form = Formular.objects.filter(name=f["name"]).first() or Formular(name=f["name"])
+            for feld in ("einleitung", "empfaenger", "aufbau", "loeschfrist_tage", "aktiv"):
+                if feld in f:
+                    setattr(form, feld, f[feld])
+            try:
+                form.full_clean()
+            except ValidationError as e:
+                self.warnung(f"Formular „{f['name']}“ nicht angelegt: {'; '.join(e.messages)}")
+                continue
+            form._change_reason = GRUND
+            form.save()
+            for nid in f.get("seiten", []):
+                seite = self.neu.get(str(nid))
+                if seite is None:
+                    self.warnung(f"Formular „{f['name']}“: Seite {nid} nicht übernommen.")
+                    continue
+                seite.formular = form
+                seite._change_reason = GRUND + " (Formular)"
+                seite.save()
