@@ -719,3 +719,14 @@ def test_ablage_admin_nur_fuer_administratoren(client):
     r = client.get("/verwaltung/seiten/ablage/")
     assert r.status_code == 302 and r["Location"].endswith("/seiten/ablage/1/change/")
     assert client.get(r["Location"]).status_code == 200
+
+
+def test_belegung_einlesen_dovecot24():
+    """Dovecot 2.4 schreibt bei -A den Benutzer ohne „Username=“ an den Zeilenanfang (01.01.2027)."""
+    konto("max", f"max@{DOM}")
+    text = (f"fv-archiv@{DOM} Quota name=Postfach Type=STORAGE Value=32889 Limit=5242880 %=0\n"
+            f"max@{DOM} Quota name=Postfach Type=STORAGE Value=33007 Limit=5242880 %=0\n"
+            f"max@{DOM} Quota name=Postfach Type=MESSAGE Value=167 Limit=- %=0\n")
+    assert mail.belegung_einlesen(text) == 1
+    b = Belegung.objects.get(user__username="max")
+    assert b.bytes == 33007 * 1024 and b.nachrichten == 167 and b.grenze_bytes == 5242880 * 1024

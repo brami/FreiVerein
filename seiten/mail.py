@@ -463,7 +463,8 @@ def plus_sperren(request, pk):
 
 # ------------------------------------------------------ Belegung
 
-_ZEILE = re.compile(r"Username=(?P<u>\S+)\s.*?Type=(?P<t>STORAGE|MESSAGE)\s+Value=(?P<v>\d+)"
+# Dovecot 2.3: „Username=<u> Quota name=…“, Dovecot 2.4: „<u> Quota name=…“ (ohne Feldname)
+_ZEILE = re.compile(r"^(?:Username=)?(?P<u>[^\s=]+@\S+)\s.*?Type=(?P<t>STORAGE|MESSAGE)\s+Value=(?P<v>\d+)"
                     r"\s+Limit=(?P<l>\S+)")
 
 
