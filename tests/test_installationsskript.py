@@ -459,3 +459,90 @@ def test_mail_domains_vereinigung():
     r = subprocess.run(["bash", "-c", f'set -u; ZUSATZ_DOMAINS=""; MAIL_DOMAINS=""; '
                         f'{zeile.strip()}; echo "[$ZUSATZ_DOMAINS]"'], capture_output=True, text=True)
     assert r.stdout.strip() == "[]", r.stderr
+
+
+# ------------------------------------------------------- Tagesbericht des Mailservers
+
+BERICHT_LOG = """\
+2027-01-01 10:00:00 1a-000001-AB <= a@x.example H=mx.x.example [192.0.2.1] P=esmtps S=1000
+2027-01-01 10:00:01 1a-000001-AB => vera@verein.example R=fv_postfach T=fv_dovecot
+2027-01-01 10:00:01 1a-000001-AB Completed
+2027-01-01 11:00:00 1a-000002-AB <= vera@verein.example H=(laptop) [192.0.2.2] P=esmtpsa A=plain:vera@verein.example S=500
+2027-01-01 11:00:01 1a-000002-AB => b@y.example R=dnslookup T=remote_smtp H=mx.y.example [192.0.2.3]
+2027-01-01 12:00:00 H=spam.example [192.0.2.9] F=<s@spam.example> rejected after DATA: Nachricht abgelehnt (Spamverdacht oder unzulässiger Anhang).
+2027-01-01 12:05:00 H=grey.example [192.0.2.8] F=<g@grey.example> temporarily rejected after DATA: Bitte später erneut versuchen (Greylisting)
+2027-01-01 12:06:00 H=x.example [192.0.2.7] F=<q@q.example> rejected RCPT <niemand@verein.example>: Unbekannte Adresse
+2027-01-01 13:00:00 1a-000003-AB fv: als Spam markiert (Punkte 7.5)
+2027-01-01 13:00:00 1a-000003-AB <= s2@z.example H=mx.z.example [192.0.2.6] P=esmtps S=3000
+2027-01-01 13:00:01 1a-000003-AB => vera@verein.example R=fv_postfach T=fv_dovecot
+"""
+BERICHT_ALT = """\
+2027-01-01 14:00:00 1a-000004-AB ** c@weg.example R=dnslookup: Unrouteable address
+2026-12-31 23:59:59 1a-000000-AB <= alt@x.example H=mx.x.example [192.0.2.1] P=esmtps S=10
+"""
+
+
+def _bericht_lauf(tmp_path, *args, modus="taeglich"):
+    import gzip
+    logs = tmp_path / "log"; logs.mkdir(exist_ok=True)
+    (logs / "mainlog").write_text(BERICHT_LOG)
+    with gzip.open(logs / "mainlog.2.gz", "wt") as f:
+        f.write(BERICHT_ALT)
+    tls = tmp_path / "tls"; tls.mkdir(exist_ok=True)
+    if not (tls / "fullchain.pem").exists():
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "10",
+                        "-subj", "/CN=mail.verein.example", "-keyout", str(tls / "k.pem"),
+                        "-out", str(tls / "fullchain.pem")], check=True, capture_output=True)
+    stubs = tmp_path / "bin"; stubs.mkdir(exist_ok=True)
+    for name, inhalt in {"exim": "echo 2", "exiqgrep": "echo '0 matches out of 2 messages'",
+                         "systemctl": "exit 0", "eximstats": "exit 0",
+                         "sendmail": f'cat > "{tmp_path}/gesendet.txt"; echo "$@" > "{tmp_path}/an.txt"'}.items():
+        (stubs / name).write_text(f"#!/bin/bash\n{inhalt}\n"); (stubs / name).chmod(0o755)
+    menv = tmp_path / "mail.env"
+    menv.write_text(f'MAIL_DOMAIN="verein.example"\nPOSTMASTER="betreuung@extern.example"\nMAIL_BERICHT="{modus}"\n')
+    fvmail = _heredoc(MAIL, "FVMAIL")
+    funktion = (_funktion(fvmail, "bericht").replace("/var/log/exim4", str(logs))
+                .replace("/etc/fv-mail/tls", str(tls)).replace("/usr/sbin/sendmail", str(stubs / "sendmail")))
+    kopf = "\n".join(z for z in fvmail.splitlines() if z.startswith(("getkv()", "log()")))
+    skript = (f'set -Eeuo pipefail\nPATH="{stubs}:$PATH"\nMENV="{menv}"\nSTAND="{tmp_path}/stand"\n'
+              f'DOMAIN=verein.example\nHOST=mail.verein.example\n{kopf}\n{funktion}\nbericht {" ".join(args)}\n')
+    return subprocess.run(["bash", "-c", skript], capture_output=True, text=True)
+
+
+def test_mail_bericht_zaehlt_den_tag(tmp_path):
+    r = _bericht_lauf(tmp_path, "2027-01-01", "--ausgeben")
+    assert r.returncode == 0, r.stderr
+    werte = dict(z.split("=", 1) for z in (tmp_path / "stand" / "bericht.env").read_text().splitlines())
+    assert werte["DATUM"] == "2027-01-01"
+    assert {k: werte[k] for k in ("ANGENOMMEN", "VERSCHICKT", "ZUGESTELLT", "FEHLER", "SPAM_ABGELEHNT",
+                                  "ABGELEHNT", "GREYLISTING", "SPAM_MARKIERT", "WARTESCHLANGE", "EINGEFROREN")} == {
+        "ANGENOMMEN": "3", "VERSCHICKT": "1", "ZUGESTELLT": "3", "FEHLER": "1", "SPAM_ABGELEHNT": "1",
+        "ABGELEHNT": "1", "GREYLISTING": "1", "SPAM_MARKIERT": "1", "WARTESCHLANGE": "2", "EINGEFROREN": "0"}
+    assert werte["ZERT_TAGE"] in ("9", "10") and werte["WARNUNGEN"] == "1"      # Zertifikat 10 Tage
+    assert "Mailserver mail.verein.example – Bericht für 2027-01-01" in r.stdout
+    assert "Zertifikat läuft in" in r.stdout and "abgelehnt: Spam oder Anhang" in r.stdout
+    assert not (tmp_path / "gesendet.txt").exists()                            # --ausgeben: keine Mail
+
+
+def test_mail_bericht_per_mail_und_abbestellen(tmp_path):
+    r = _bericht_lauf(tmp_path, "2027-01-01")
+    assert r.returncode == 0, r.stderr
+    mail = (tmp_path / "gesendet.txt").read_text()
+    assert "To: betreuung@extern.example" in mail
+    assert "Subject: [fv-mail] mail.verein.example 2027-01-01: 3 angenommen, 2 abgelehnt - 1 Warnung(en)" in mail
+    assert "Auto-Submitted: auto-generated" in mail
+    assert "-f postmaster@verein.example betreuung@extern.example" in (tmp_path / "an.txt").read_text()
+    (tmp_path / "gesendet.txt").unlink()
+    assert _bericht_lauf(tmp_path, "2027-01-01", modus="aus").returncode == 0
+    assert not (tmp_path / "gesendet.txt").exists()
+    assert (tmp_path / "stand" / "bericht.env").exists()                       # Zahlen trotzdem
+
+
+def test_mail_bericht_eingebunden():
+    assert "bericht) shift; bericht \"$@\" ;;" in MAIL
+    assert "fv-mail-bericht.timer" in MAIL and "OnCalendar=*-*-* 06:40" in MAIL
+    assert 'ensure_kv "$MENV" MAIL_BERICHT "taeglich"' in MAIL
+    assert "logwrite = fv: als Spam markiert" in MAIL
+    fvmail = _heredoc(MAIL, "FVMAIL")
+    kopf = "\n".join(fvmail.splitlines()[2:16])
+    assert "fv-mail bericht" in kopf and "sudo fv-mail dns" in kopf              # Hilfe vollständig

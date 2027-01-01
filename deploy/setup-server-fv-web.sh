@@ -1649,6 +1649,7 @@ if [[ -f /etc/fv-mail/mail.env ]]; then
   [[ "$eingefroren" =~ ^[0-9]+$ ]] && (( eingefroren > 0 )) && hinweis "$eingefroren eingefrorene Mail(s) in der Warteschlange"
   systemctl is-failed --quiet fv-mail-sync.service && problem "Abgleich Mailserver – Webseite fehlgeschlagen"
   systemctl is-failed --quiet fv-mail-taeglich.service && problem "Tägliche Aufgaben des Mailservers fehlgeschlagen"
+  systemctl is-failed --quiet fv-mail-bericht.service && hinweis "Tagesbericht des Mailservers fehlgeschlagen"
 fi
 
 liste() { if (( $# )); then printf '%s\n' "$@" | jq -R . | jq -s -c .; else echo '[]'; fi; }
@@ -1774,6 +1775,7 @@ phase_mail() {
   ensure_kv "$MENV" MTA_STS_MODE "testing"
   ensure_kv "$MENV" MTA_STS_ID ""
   ensure_kv "$MENV" POSTMASTER ""
+  ensure_kv "$MENV" MAIL_BERICHT "taeglich"      # Tagesbericht: taeglich | warnungen | aus
   [[ -n "$POSTMASTER" ]] && set_kv "$MENV" POSTMASTER "$POSTMASTER"
   if [[ -z "$(getkv "$MENV" POSTMASTER)" ]]; then
     set_kv "$MENV" POSTMASTER "$(getkv "$ENVF" FV_ADMINS | cut -d, -f1 | xargs)"
@@ -2153,6 +2155,7 @@ acl_check_data:
   warn    condition = ${if or{{eq{$spam_action}{add header}}{eq{$spam_action}{rewrite subject}}}}
           set acl_m_spam = 1
           add_header = X-Spam: Yes
+          logwrite = fv: als Spam markiert (Punkte $spam_score)
   accept
 
 begin routers
@@ -2742,6 +2745,9 @@ EOF
 #                            vorhandene Mails (Maildir) in ein Postfach übernehmen
 #  sudo fv-mail status       Dienste, Warteschlange, Zertifikat, Postfächer
 #  sudo fv-mail dns          DNS-Einträge anzeigen und prüfen
+#  sudo fv-mail bericht [<JJJJ-MM-TT>] [--ausgeben]
+#                            Tagesbericht (Standard: gestern) per Mail an die Betreuung;
+#                            täglich 06:40 über fv-mail-bericht.timer (MAIL_BERICHT in mail.env)
 # =============================================================================
 set -Eeuo pipefail
 umask 077
@@ -2887,6 +2893,88 @@ uebernehmen() {
   doveadm -f flow quota get -u "$adresse" | sed 's/^/  /'
 }
 
+# Tagesbericht aus dem Exim-Protokoll (mainlog, auch rotierte und gepackte Teile)
+bericht() {
+  local tag="" ausgeben=0 a tmp z f k warn=() an modus betreff dienste=""
+  for a in "$@"; do
+    case "$a" in
+      --ausgeben) ausgeben=1 ;;
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) tag="$a" ;;
+      *) echo "Aufruf: fv-mail bericht [<JJJJ-MM-TT>] [--ausgeben]" >&2; exit 2 ;;
+    esac
+  done
+  tag="${tag:-$(date -d yesterday +%F)}"
+  tmp="$(mktemp)"
+  for f in /var/log/exim4/mainlog /var/log/exim4/mainlog.[0-9]*; do
+    [[ -e "$f" ]] && { zgrep -h -- "^$tag " "$f" || true; }
+  done | sort -s -k1,2 > "$tmp"
+  zaehle() { grep -cE -- "$1" "$tmp" || true; }
+  declare -A z=(
+    [ANGENOMMEN]="$(zaehle ' <= ')"
+    [VERSCHICKT]="$(zaehle ' <= .* A=')"
+    [ZUGESTELLT]="$(zaehle ' (=>|->) ')"
+    [FEHLER]="$(zaehle ' \*\* ')"
+    [VERZOEGERT]="$(zaehle ' == ')"
+    [SPAM_ABGELEHNT]="$(zaehle 'rejected after DATA: Nachricht abgelehnt')"
+    [ABGELEHNT]="$(grep -E -- ' rejected ' "$tmp" | grep -vcE 'temporarily rejected|Nachricht abgelehnt' || true)"
+    [GREYLISTING]="$(zaehle 'temporarily rejected after DATA: Bitte später erneut')"
+    [SPAM_MARKIERT]="$(zaehle 'fv: als Spam markiert')"
+    [WARTESCHLANGE]="$(exim -bpc 2>/dev/null || echo 0)"
+    [EINGEFROREN]="$(exiqgrep -z -c 2>/dev/null | awk '{print $1+0}')"
+  )
+  f="$(openssl x509 -in /etc/fv-mail/tls/fullchain.pem -noout -enddate 2>/dev/null | cut -d= -f2)"
+  if [[ -n "$f" ]] && f="$(date -d "$f" +%s 2>/dev/null)"; then z[ZERT_TAGE]="$(( (f - $(date +%s)) / 86400 ))"
+  else z[ZERT_TAGE]="?"; warn+=("Zertifikat nicht lesbar (/etc/fv-mail/tls/fullchain.pem)"); fi
+  for k in exim4 dovecot rspamd redis-server unbound; do systemctl is-active --quiet "$k" || dienste+="$k "; done
+  (( ${z[WARTESCHLANGE]:-0} > 20 )) && warn+=("${z[WARTESCHLANGE]} Mails in der Warteschlange")
+  (( ${z[EINGEFROREN]:-0} > 0 )) && warn+=("${z[EINGEFROREN]} eingefrorene Mail(s) – sudo exim -bp")
+  [[ "${z[ZERT_TAGE]}" != "?" ]] && (( z[ZERT_TAGE] < 21 )) && warn+=("Zertifikat läuft in ${z[ZERT_TAGE]} Tagen ab")
+  [[ -n "$dienste" ]] && warn+=("Dienst(e) nicht aktiv: ${dienste% }")
+  # für den Zustandsbericht von außen (z. B. prox01-zustand): eine Zeile je Wert
+  install -d -m 755 "$STAND"
+  { echo "DATUM=$tag"; for k in "${!z[@]}"; do echo "$k=${z[$k]}"; done | sort
+    echo "WARNUNGEN=${#warn[@]}"; echo "ERSTELLT=$(date +%s)"; } > "$STAND/bericht.env.neu"
+  mv "$STAND/bericht.env.neu" "$STAND/bericht.env"; chmod 644 "$STAND/bericht.env"
+  betreff="[fv-mail] $HOST $tag: ${z[ANGENOMMEN]} angenommen, $(( z[SPAM_ABGELEHNT] + z[ABGELEHNT] )) abgelehnt"
+  (( ${#warn[@]} )) && betreff+=" - ${#warn[@]} Warnung(en)"
+  text() {
+    echo "Mailserver $HOST – Bericht für $tag"
+    echo
+    if (( ${#warn[@]} )); then echo "Achtung:"; printf '  - %s\n' "${warn[@]}"; echo; fi
+    printf '  %-34s %s\n' \
+      "angenommen (gesamt)" "${z[ANGENOMMEN]}" \
+      "  davon von Personen verschickt" "${z[VERSCHICKT]}" \
+      "zugestellt (Empfänger)" "${z[ZUGESTELLT]}" \
+      "nicht zustellbar" "${z[FEHLER]}" \
+      "Zustellung verzögert (Versuche)" "${z[VERZOEGERT]}" \
+      "als Spam markiert (Ordner Junk)" "${z[SPAM_MARKIERT]}" \
+      "abgelehnt: Spam oder Anhang" "${z[SPAM_ABGELEHNT]}" \
+      "abgelehnt: sonstige" "${z[ABGELEHNT]}" \
+      "Greylisting (später erneut)" "${z[GREYLISTING]}" \
+      "Warteschlange jetzt" "${z[WARTESCHLANGE]} (eingefroren: ${z[EINGEFROREN]})" \
+      "Zertifikat gültig noch" "${z[ZERT_TAGE]} Tage"
+    echo
+    if [[ -s "$tmp" ]] && command -v eximstats >/dev/null; then
+      echo "----- eximstats ------------------------------------------------------------"
+      eximstats -t10 -h0 -q0 -nr -tnl "$tmp" 2>/dev/null | sed '/^Exim statistics from/,$!d'
+    else
+      echo "Keine Einträge im Protokoll für diesen Tag."
+    fi
+    echo
+    echo "Verlauf und Punktzahlen: rspamd-Oberfläche (ssh -L 11334:127.0.0.1:11334 …, http://localhost:11334)."
+    echo "Bericht abbestellen oder nur bei Warnungen: MAIL_BERICHT=aus|warnungen in $MENV"
+  }
+  local inhalt; inhalt="$(text)"; rm -f "$tmp"
+  if (( ausgeben )); then printf '%s\n' "$inhalt"; return 0; fi
+  modus="$(getkv MAIL_BERICHT || true)"; modus="${modus:-taeglich}"
+  if [[ "$modus" == aus || ( "$modus" == warnungen && ${#warn[@]} -eq 0 ) ]]; then return 0; fi
+  an="$(getkv POSTMASTER || true)"; an="${an:-postmaster@$DOMAIN}"
+  { printf 'From: fv-mail <postmaster@%s>\nTo: %s\nSubject: %s\nMIME-Version: 1.0\n' "$DOMAIN" "$an" "$betreff"
+    printf 'Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\nAuto-Submitted: auto-generated\n\n'
+    printf '%s\n' "$inhalt"; } | /usr/sbin/sendmail -oi -f "postmaster@$DOMAIN" "$an"
+  log "Bericht $tag an $an verschickt."
+}
+
 status() {
   local d
   for d in exim4 dovecot rspamd redis-server unbound; do printf '%-13s %s\n' "$d" "$(systemctl is-active "$d" || true)"; done
@@ -2972,7 +3060,8 @@ case "${1:-}" in
   import) shift; uebernehmen "$@" ;;
   status) status ;;
   dns) dns ;;
-  *) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  bericht) shift; bericht "$@" ;;
+  *) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
 FVMAIL
   chmod 750 /usr/local/sbin/fv-mail
@@ -3019,8 +3108,30 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+  cat > /etc/systemd/system/fv-mail-bericht.service <<'EOF'
+[Unit]
+Description=Mailserver: Tagesbericht an die Betreuung
+After=exim4.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fv-mail bericht
+Nice=10
+EOF
+  cat > /etc/systemd/system/fv-mail-bericht.timer <<'EOF'
+[Unit]
+Description=Mailserver: Tagesbericht
+
+[Timer]
+OnCalendar=*-*-* 06:40
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
   systemctl daemon-reload
-  systemctl enable --now fv-mail-sync.timer fv-mail-taeglich.timer >/dev/null
+  systemctl enable --now fv-mail-sync.timer fv-mail-taeglich.timer fv-mail-bericht.timer >/dev/null
   if /usr/local/sbin/fv-mail sync; then log "Erster Abgleich erfolgreich."
   else log "WARNUNG: Erster Abgleich fehlgeschlagen (sudo fv-mail sync)."; fi
 
