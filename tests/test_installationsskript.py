@@ -590,3 +590,10 @@ def test_unbound_vertrauensanker_vor_checkconf():
     assert "unbound-anchor -a /var/lib/unbound/root.key || true" in teil
     assert "command -v unbound-anchor" in teil                          # eigenes Paket in Debian 13
     assert " unbound dns-root-data " in MAIL                             # Anker aus dem Paket
+
+
+def test_dovecot24_sieve_plugins_als_block():
+    """01.01.2027: „sieve_plugins = a b“ lud unter Dovecot 2.4 weder imapsieve noch extprograms."""
+    dovecot = _heredoc(MAIL, "DOVECOT") if "<<'DOVECOT'" in MAIL else MAIL
+    assert "sieve_plugins = " not in dovecot
+    assert "sieve_plugins {\n  sieve_imapsieve = yes\n  sieve_extprograms = yes\n}" in MAIL

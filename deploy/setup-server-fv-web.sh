@@ -2562,7 +2562,11 @@ quota_status_overquota = "552 5.2.2 Das Postfach ist voll"
 
 # ------------------------------------------------------------------ Sieve
 sieve_max_redirects = 0
-sieve_plugins = sieve_imapsieve sieve_extprograms
+# Dovecot 2.4: Liste als Block (die alte Schreibweise „= a b“ lädt die Plugins nicht)
+sieve_plugins {
+  sieve_imapsieve = yes
+  sieve_extprograms = yes
+}
 sieve_pipe_bin_dir = /usr/local/lib/fv-mail/sieve-pipe
 sieve_global_extensions {
   vnd.dovecot.pipe = yes
@@ -2731,8 +2735,11 @@ EOF
 QUOTA
   chmod 755 /usr/local/lib/fv-mail/sieve-pipe/rspamd-lernen
   sievec /etc/dovecot/sieve/fv-spam.sieve
-  sievec /etc/dovecot/sieve/spam-lernen.sieve
-  sievec /etc/dovecot/sieve/ham-lernen.sieve
+  # Spam lernen (imapsieve): vorab übersetzen; scheitert das, übersetzt Dovecot beim ersten Gebrauch
+  for f in spam-lernen ham-lernen; do
+    sievec "/etc/dovecot/sieve/$f.sieve" \
+      || log "WARNUNG: $f.sieve nicht vorab übersetzt – Spam lernen prüfen (journalctl -u dovecot)."
+  done
   # Archivpostfach: legt jede Kopie als gelesen im Ordner des Verteilers ab
   install -d -o vmail -g vmail -m 750 /var/vmail/archiv/sieve
   cat > /var/vmail/archiv/sieve/archiv.sieve <<'SIEVE'
