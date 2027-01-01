@@ -20,6 +20,17 @@ Nummern werden nicht neu vergeben.
   großen Formularen
 - [ ] **FV-9** (Niedrig) Formular-Baukasten ohne JSON: Felder per Klick anlegen und sortieren, Bedingungen
   auswählen, Vorschau daneben – sinnvoll mit FV-3 Stufe 2 oder wenn der Vorstand selbst Formulare baut
+- [ ] **FV-12** (Mittel) Speicher je Postfach einstellbar: Feld „Speicher (GB)“ beim Postfach (leer =
+  Standard), Standardwert in den Einstellungen der Webseite statt nur `FV_MAIL_QUOTA_GB` in
+  `/etc/fv-web/env`; Dovecot liest die Grenze je Benutzer aus `dovecot_benutzer` (Userdb-Feld für die
+  Quota, Syntax Dovecot 2.4 prüfen). Wichtig für geschäftliche Postfächer (deb-support, comtex)
+- [ ] **FV-13** (Mittel) Archivpostfach `fv-archiv@` ohne Speichergrenze: Es gilt heute dieselbe Grenze
+  wie für Personen (5 GB) – läuft es voll (Ablage + Verteiler-Archive), werden Kopien abgelehnt.
+  Dazu die Standardordner (Drafts, Sent, Trash, Junk) dort nicht anlegen (`auto = subscribe` gilt heute
+  für alle Benutzer). Kreuzau 01.01.2027: 33 MB, also kein akutes Problem
+- [ ] **FV-14** (Niedrig) Mail-Übersicht `/mail/` ergänzen: Systemadressen (postmaster@, abuse@,
+  hostmaster@, webmaster@, root@ → Betreuung), Spalte „Kopie in die Ablage“, Hinweis auf die weiteren
+  Domains (-A, -D); ggf. eigenes Recht statt „darf bearbeiten“, falls mehr Stufen bearbeiten dürfen
 
 ## Erledigt
 
