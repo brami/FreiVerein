@@ -1803,7 +1803,8 @@ phase_mail() {
     log "Mail über $ip4, Webseite über $webip: mail.<domain> zeigt auf $ip4, mta-sts. auf $webip."
     [[ -n "$WEB_PROXY" ]] && log "         certbot holt das Zertifikat über Port 80 von $ip4: diesen Port an den Proxy ($WEB_PROXY) oder diesen Server weiterleiten."
   fi
-  ip6="$(ip -6 route get 2606:4700:4700::1111 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1)"
+  # ohne IPv6-Route (z. B. VM hinter NAT nur mit IPv4) schlägt „ip“ fehl: dann eben nur IPv4
+  ip6="$(ip -6 route get 2606:4700:4700::1111 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -n1 || true)"
   [[ "$ip6" == f[cd]* || "$ip6" == fe80* ]] && ip6=""
   set_kv "$MENV" MAIL_IPV4 "$ip4"
   ptr4="$(dig +short -x "$ip4" @1.1.1.1 2>/dev/null | sed 's/\.$//' | head -n1 || true)"
