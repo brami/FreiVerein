@@ -888,9 +888,12 @@ ist im Notfall die Sicherung vor dem Update der Weg zurück
 
 \subsection{Python-Pakete und Django}
 
-Die Versionen aller Pakete stehen fest in \pfad{requirements.txt}. Updates
-(z.\,B.\ Sicherheitsupdates von Django) laufen wie jede Änderung: Versionsnummer im
-Pull Request erhöhen, Tests abwarten, übernehmen, \cmd{fv-web-update}. Django~6.1
+Die Versionen aller Pakete stehen fest in \pfad{requirements.txt}. Neue Versionen
+schlägt \textbf{Dependabot} auf GitHub als Pull Request vor (\pfad{.github/dependabot.yml}):
+Sicherheitsupdates sofort, sonst montags gesammelt, große Versionssprünge einzeln. Die
+Tests laufen automatisch; übernommen wird von Hand, danach \cmd{fv-web-update} auf jedem
+Server (auf prox01 für alle: \cmd{./prox01-fv-update.sh}). Ob eine Installation hinter dem
+Repository zurückliegt, meldet dort der tägliche Zustandsbericht. Django~6.1
 erhält Sicherheitsupdates bis Dezember 2027; der Umstieg auf die Langzeitversion
 6.2 (April 2027, Unterstützung bis April 2030) ist einzuplanen.
 

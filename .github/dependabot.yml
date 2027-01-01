@@ -1,0 +1,29 @@
+# Dependabot: schlägt Pull Requests für neue Versionen der Python-Pakete und der
+# GitHub-Actions vor. Die Tests laufen für jeden PR; übernommen wird von Hand, danach
+# auf den Servern ./prox01-fv-update.sh bzw. sudo fv-web-update.
+# Sicherheitsupdates (Dependabot security updates) kommen sofort, unabhängig vom Zeitplan.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"                 # requirements.txt und requirements-dev.txt
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    labels: [abhaengigkeiten]
+    commit-message:
+      prefix: "Pakete"
+    groups:
+      # kleine Updates gesammelt in einem PR; große (z. B. Django 6.2) einzeln
+      kleine-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    labels: [abhaengigkeiten]
+    commit-message:
+      prefix: "Actions"

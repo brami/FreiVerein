@@ -27,6 +27,9 @@ Newsletter in der Entwicklung verschicken: `python manage.py newsletter_dienst -
 
 Tests: `python -m pytest`
 
+Paket-Updates schlägt Dependabot als Pull Request vor (`.github/dependabot.yml`, montags
+gesammelt, Sicherheitsupdates sofort); nach dem Merge `sudo fv-web-update` auf den Servern.
+
 ## Aufbau
 
 - `seiten/rechte.py` – **die einzige Stelle**, an der über Sichtbarkeit und
