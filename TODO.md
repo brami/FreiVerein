@@ -10,6 +10,11 @@ Nummern werden nicht neu vergeben.
 - [ ] **FV-10** (Niedrig) „Neue Seite“ im Konto-Menü oben rechts (neben „Verwaltung“) für alle, die
   bearbeiten dürfen – bisher steht der Knopf nur auf der Startseite und unter Aktuelles, daher wirkt
   es, als könne der Vorstand keine Seiten anlegen (Rückmeldung Kreuzau, 01.01.2027)
+- [ ] **FV-11** (Mittel) Passkeys (WebAuthn) als zweiter Faktor zusätzlich zur Authenticator-App – für
+  viele einfacher (Fingerabdruck, Gesicht, PIN des Geräts), sicherer als App oder E-Mail-Code; allauth
+  `MFA_SUPPORTED_TYPES` um `"webauthn"`, CSP/JS prüfen, Anleitungen. Passkeys sind an die Domain
+  gebunden: erst **nach** der Umstellung von `neu.…` auf die Hauptdomain einführen (sonst neu anlegen).
+  E-Mail-Code als zweiter Faktor vorerst nicht (Entscheidung 01.01.2027)
 - [ ] **FV-8** (Niedrig) JSON-Editor für den Aufbau der Formulare: Farben, Zeilennummern, Einklappen,
   Fehler an der Stelle (z. B. CodeMirror, lokal mitgeliefert wegen CSP) – lohnt erst bei vielen oder
   großen Formularen
