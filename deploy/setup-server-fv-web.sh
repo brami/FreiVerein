@@ -1790,7 +1790,7 @@ phase_mail() {
 
   step "Mailserver: Pakete"
   apt_install exim4-daemon-heavy dovecot-core dovecot-imapd dovecot-lmtpd dovecot-pgsql \
-              dovecot-sieve dovecot-managesieved rspamd redis-server unbound certbot openssl
+              dovecot-sieve dovecot-managesieved rspamd redis-server unbound dns-root-data certbot openssl
   log "$(exim -bV | head -n1 | cut -d' ' -f1-3) | Dovecot $(dovecot --version | cut -d' ' -f1) | rspamd $(rspamd --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -n1)"
 
   step "Mailserver: Netz, Reverse-DNS"
@@ -1870,10 +1870,17 @@ EOF
   # verlangt ihn aber vorher (frisch installiertes unbound: „root.key does not exist“)
   if [[ ! -s /var/lib/unbound/root.key ]]; then
     install -d -o unbound -g unbound -m 755 /var/lib/unbound
+    # dns-root-data (von Debian gepflegt, mit -M installiert); sonst unbound-anchor, falls vorhanden
     if [[ -s /usr/share/dns/root.key ]]; then cp /usr/share/dns/root.key /var/lib/unbound/root.key
-    else unbound-anchor -a /var/lib/unbound/root.key || true; fi     # Code 1 = Anker neu geschrieben
-    chown unbound:unbound /var/lib/unbound/root.key 2>/dev/null || true
-    log "DNSSEC-Vertrauensanker angelegt (/var/lib/unbound/root.key)."
+    elif command -v unbound-anchor >/dev/null; then unbound-anchor -a /var/lib/unbound/root.key || true  # 1 = neu geschrieben
+    fi
+    if [[ -s /var/lib/unbound/root.key ]]; then
+      chown unbound:unbound /var/lib/unbound/root.key
+      log "DNSSEC-Vertrauensanker angelegt (/var/lib/unbound/root.key)."
+    else
+      log "FEHLER: DNSSEC-Vertrauensanker fehlt – Paket dns-root-data installieren (apt-get install dns-root-data)."
+      exit 1
+    fi
   fi
   unbound-checkconf >/dev/null
   systemctl enable unbound >/dev/null; systemctl restart unbound; sleep 1
