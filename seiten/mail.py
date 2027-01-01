@@ -25,10 +25,16 @@ Regeln (Konzept Mailserver, Abschnitte 3, 9 und 11):
 """
 
 import csv
+import logging
 import plistlib
 import re
 import uuid
 from datetime import timedelta
+from pathlib import Path
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.serialization import pkcs7
 
 from django import forms
 from django.conf import settings
@@ -51,6 +57,8 @@ from . import konto as kontomodul
 from .bearbeiten import nur_vorstand
 from .models import (Abwesenheit, AdressSperre, Alias, Belegung, PlusAdresse, Profil, Verteiler,
                      Webseite, zustelladresse)
+
+logger = logging.getLogger(__name__)
 
 
 def normal(adresse) -> str:
@@ -579,6 +587,29 @@ def mobileconfig(user) -> bytes:
     return plistlib.dumps(gesamt, fmt=plistlib.FMT_XML)
 
 
+def profil_signieren(daten: bytes) -> bytes | None:
+    """Profil mit dem Zertifikat des Mailservers signieren (CMS/PKCS#7, Daten eingebettet).
+
+    iOS und macOS zeigen ein signiertes Profil als „Überprüft“ mit dem Namen aus dem Zertifikat
+    statt rot „Nicht überprüft“. Ohne lesbares Zertifikat: None (Profil bleibt unsigniert).
+    """
+    ordner = Path(settings.FV_MAIL_PROFIL_SIGNATUR or "")
+    try:
+        kette = x509.load_pem_x509_certificates((ordner / "fullchain.pem").read_bytes())
+        schluessel = serialization.load_pem_private_key((ordner / "privkey.pem").read_bytes(), password=None)
+    except (OSError, ValueError) as e:
+        if ordner.exists():
+            logger.warning("Einrichtungsprofil unsigniert: %s", e)
+        return None
+    if kette[0].not_valid_after_utc < timezone.now():
+        logger.warning("Einrichtungsprofil unsigniert: Zertifikat abgelaufen")
+        return None
+    b = pkcs7.PKCS7SignatureBuilder().set_data(daten).add_signer(kette[0], schluessel, hashes.SHA256())
+    for zwischen in kette[1:]:
+        b = b.add_certificate(zwischen)
+    return b.sign(serialization.Encoding.DER, [])
+
+
 # ---------------------------------------------------------------- Konto
 
 def mail_kontext(user) -> dict:
@@ -666,7 +697,8 @@ def einrichtungsprofil(request):
     _nur_mit_postfach(request)
     if not settings.FV_MAIL_SERVER:
         raise Http404
-    antwort = HttpResponse(mobileconfig(request.user), content_type="application/x-apple-aspen-config")
+    daten = mobileconfig(request.user)
+    antwort = HttpResponse(profil_signieren(daten) or daten, content_type="application/x-apple-aspen-config")
     antwort["Content-Disposition"] = 'attachment; filename="postfach.mobileconfig"'
     return antwort
 
