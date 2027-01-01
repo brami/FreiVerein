@@ -581,3 +581,10 @@ def test_mail_ohne_ipv6_route_bricht_nicht_ab():
     r = subprocess.run(["bash", "-c", "set -Eeuo pipefail\nip() { return 2; }\n" + zeile.strip() + '\necho "[$ip6]"'],
                        capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == "[]", r.stderr
+
+
+def test_unbound_vertrauensanker_vor_checkconf():
+    """01.01.2027: frisch installiertes unbound – root.key fehlt, unbound-checkconf brach ab."""
+    teil = MAIL.split('step "Mailserver: DNS-Resolver (unbound, DNSSEC)"')[1]
+    assert teil.index("if [[ ! -s /var/lib/unbound/root.key ]]") < teil.index("\n  unbound-checkconf >/dev/null")
+    assert "unbound-anchor -a /var/lib/unbound/root.key || true" in teil

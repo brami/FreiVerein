@@ -1866,6 +1866,15 @@ server:
     qname-minimisation: yes
     prefetch: yes
 EOF
+  # Vertrauensanker für DNSSEC: legt Debian erst beim ersten Start an – unbound-checkconf
+  # verlangt ihn aber vorher (frisch installiertes unbound: „root.key does not exist“)
+  if [[ ! -s /var/lib/unbound/root.key ]]; then
+    install -d -o unbound -g unbound -m 755 /var/lib/unbound
+    if [[ -s /usr/share/dns/root.key ]]; then cp /usr/share/dns/root.key /var/lib/unbound/root.key
+    else unbound-anchor -a /var/lib/unbound/root.key || true; fi     # Code 1 = Anker neu geschrieben
+    chown unbound:unbound /var/lib/unbound/root.key 2>/dev/null || true
+    log "DNSSEC-Vertrauensanker angelegt (/var/lib/unbound/root.key)."
+  fi
   unbound-checkconf >/dev/null
   systemctl enable unbound >/dev/null; systemctl restart unbound; sleep 1
   if dig +dnssec +time=5 @127.0.0.1 debian.org SOA 2>/dev/null | grep -q 'flags:.* ad'; then
