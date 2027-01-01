@@ -223,7 +223,7 @@ BACKUP_REPO="sftp://u12345@u12345.your-storagebox.de:23/fv-web"
 \end{befehl}
 
 \begin{itemize}
-  \item Gespeichert werden \cmd{-H -d -A -x -I -J -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
+  \item Gespeichert werden \cmd{-H -d -A -D -x -I -J -W -M -X -P -e -B -R -u -n -t -p -S}. Einmalige
         Optionen (\cmd{-c -U -N -L -r -a -m -y}) nicht.
   \item Etwas abschalten (z.\,B.\ www): in der Datei auf \cmd{0} setzen.
   \item Die Datei enthält keine Passwörter. Sie gehört zu den Unterlagen der Betreuung
@@ -795,6 +795,22 @@ Einstellungsdatei und wird so bei SchlundTech angezeigt.
 
 Entfernen: Domain in der Einstellungsdatei aus \cmd{ZUSATZ\_DOMAINS} löschen und das
 Skript mit \cmd{-f kreuzau.env -U} aufrufen; danach die DNS-Einträge löschen.
+
+\paragraph{Domain nur für Mail (\cmd{-D}).} Soll eine Domain nur Mails annehmen, aber
+keine Webseite haben (z.\,B.\ \cmd{xx@bramer.eu} soll bei \cmd{xx@deb-support.de}
+ankommen), wird sie mit \cmd{-D} statt \cmd{-A} eingetragen. Für Mail gilt alles wie
+oben (Empfang unter allen Adressen, Aliasen und Verteilern, Senden, DKIM); es entsteht
+aber keine Umleitung der Webseite, kein Eintrag im Reverse Proxy und kein \cmd{www.},
+und die DNS-Prüfung der Webseite lässt sie aus. Die Domain braucht deshalb keinen
+A-Eintrag, nur die Mail-Einträge, die \cmd{sudo fv-mail dns} anzeigt (MX, SPF, DKIM,
+DMARC). \cmd{-D} wirkt nur mit dem eigenen Mailserver (\cmd{-M}); ohne ihn wird die
+Domain nur gespeichert.
+\begin{befehl}
+./setup-server-fv-web.sh -f deb-support.env -U -M -D bramer.eu
+\end{befehl}
+Entfernen: in der Einstellungsdatei aus \cmd{MAIL\_DOMAINS} löschen und das Skript
+mit \cmd{-U} erneut aufrufen. Eine Domain, die schon mit \cmd{-A} eingetragen ist,
+gilt ohnehin auch für Mail; \cmd{-D} wird dann mit einem Hinweis übergangen.
 
 \subsection{Was der Mailserver selbst erledigt}
 

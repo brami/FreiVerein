@@ -359,6 +359,14 @@ def test_einstellungsdatei_merkt_sich_optionen(tmp_path):
     r = _aufruf(tmp_path, "-f", str(datei), "-A", "verein.example")
     assert r.returncode == 2 and "gleich der Domain" in r.stderr
     datei.write_text(datei.read_text().replace(" noch.example", ""))
+    # reine Mail-Domains (-D): eigene Liste, Umlaut als Punycode, nicht doppelt zu -A
+    r = _aufruf(tmp_path, "-f", str(datei), "-D", "bramer.example", "-D", "kurz.example",
+                "-D", "Bramer.example")
+    w = _werte(datei)
+    assert w["MAIL_DOMAINS"] == "bramer.example" and w["ZUSATZ_DOMAINS"] == f"{PUNY} kurz.example"
+    assert "schon Zusatzdomain (-A)" in r.stdout
+    r = _aufruf(tmp_path, "-f", str(datei), "-D", "verein.example")
+    assert r.returncode == 2 and "gleich der Domain" in r.stderr
     # später nur -U: nichts geht verloren, Datei bleibt gleich
     vorher = datei.read_text()
     r = _aufruf(tmp_path, "-f", str(datei), "-U")
@@ -423,3 +431,31 @@ def test_sicherung_raeumt_formular_antworten_vorher_auf():
     zeile = "/usr/local/sbin/fv-manage formulare_aufraeumen ||"
     assert zeile in BACKUP
     assert BACKUP.index(zeile) < BACKUP.index("runuser -u postgres -- pg_dump")
+
+
+# ------------------------------------------------------- Mail-Domains (-D)
+
+def test_mail_domains_nur_fuer_mail():
+    """-D: Adressen gelten auch unter der Domain (Exim, Archiv, Plus-Adressen), aber keine
+    Webseite: Caddy, Proxy-Eintrag und DNS-Prüfung der Webseite kennen nur -A."""
+    assert "D) MAIL_NEU+=(\"$OPTARG\")" in TEXT and "MAIL_DOMAINS=%q" in TEXT
+    assert "MAIL_DOMAINS" not in _funktion(UPDATE, "write_caddyfile")
+    assert "MAIL_DOMAINS" not in _funktion(UPDATE, "proxy_eintrag")
+    assert "MAIL_DOMAINS" not in zwischen(TEXT, "dns_preflight() {", "\n}\n")
+    # phase_mail vereinigt beide Listen, bevor Exim/Filter/mail.env sie verwenden
+    vereinigt = MAIL.index('ZUSATZ_DOMAINS="$(printf')
+    assert vereinigt < MAIL.index('set_kv "$MENV" ZUSATZ_DOMAINS') < MAIL.index("FV_ZUSATZ = ")
+    assert 'set_kv "$MENV" MAIL_DOMAINS' in MAIL
+    fvmail = _heredoc(MAIL, "FVMAIL")
+    assert 'NUR_MAIL="$(getkv MAIL_DOMAINS || true)"' in fvmail and "(nur Mail, keine Webseite" in fvmail
+
+
+def test_mail_domains_vereinigung():
+    zeile = next(z for z in MAIL.splitlines() if 'ZUSATZ_DOMAINS="$(printf' in z)
+    r = subprocess.run(["bash", "-c", f'set -u; ZUSATZ_DOMAINS="a.example b.example"; '
+                        f'MAIL_DOMAINS="c.example a.example"; {zeile.strip()}; echo "$ZUSATZ_DOMAINS"'],
+                       capture_output=True, text=True)
+    assert r.stdout.strip() == "a.example b.example c.example", r.stderr
+    r = subprocess.run(["bash", "-c", f'set -u; ZUSATZ_DOMAINS=""; MAIL_DOMAINS=""; '
+                        f'{zeile.strip()}; echo "[$ZUSATZ_DOMAINS]"'], capture_output=True, text=True)
+    assert r.stdout.strip() == "[]", r.stderr
