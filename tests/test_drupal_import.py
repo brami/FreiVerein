@@ -67,9 +67,20 @@ PLAN = {
     "startseite": {"titel": "Willkommen", "inhalt": "<p>Förderverein</p>"},
     "menue": [{"ort": "kopf", "beschriftung": "Mitglied werden", "seite": 14},
               {"ort": "kopf", "beschriftung": "Aktuelles", "adresse": "/aktuelles/"},
-              {"ort": "kopf", "beschriftung": "Hinweise", "seite": 9}],
+              {"ort": "kopf", "beschriftung": "Hinweise", "seite": 9},
+              {"ort": "kopf", "beschriftung": "Verein",
+               "unterpunkte": [{"beschriftung": "Spenden", "seite": 17},
+                               {"beschriftung": "Status", "adresse": "https://status.example.org",
+                                "neues_fenster": True}]}],
     "weiterleitungen": {"pdf/Aufnahmeantrag.pdf": 14},
     "dateien": {"17": [12, 99]},
+    "formulare": [
+        {"name": "Kontakt", "einleitung": "Schreiben Sie uns.", "empfaenger": "info@example.org",
+         "aufbau": {"abschnitte": [{"felder": [{"id": "name", "art": "text", "text": "Name", "pflicht": True},
+                                               {"id": "email", "art": "email", "text": "E-Mail"}]}]},
+         "seiten": [17]},
+        {"name": "Kaputt", "aufbau": {"abschnitte": []}},
+    ],
 }
 
 
@@ -246,3 +257,25 @@ def test_zusaetzliche_datei_aus_dem_plan(export):
     assert seite(17).anhaenge.get().dateiname == "Aufnahmeantrag.pdf"
     assert seite(14).anhaenge.get().dateiname == "Aufnahmeantrag.pdf"      # bleibt auch an 14
     assert "Datei 99 aus dem Plan gibt es im Export nicht" in out
+
+
+def test_menue_mit_unterpunkten(export):
+    importieren(export)
+    ober = Menuepunkt.objects.get(beschriftung="Verein", obermenue=None)
+    assert ober.seite is None and ober.adresse == ""                      # reines Obermenü
+    assert [u.beschriftung for u in ober.unterpunkte.order_by("reihenfolge")] == ["Spenden", "Status"]
+    status = ober.unterpunkte.get(beschriftung="Status")
+    assert status.neues_fenster and status.ort == "kopf"
+    importieren(export)                                                   # wiederholbar
+    assert Menuepunkt.objects.filter(beschriftung="Status").count() == 1
+
+
+def test_formular_aus_dem_plan(export):
+    from seiten.models import Formular
+    out = importieren(export)
+    f = Formular.objects.get(name="Kontakt")
+    assert f.empfaenger_liste() == ["info@example.org"] and f.loeschfrist_tage == 90
+    assert seite(17).formular == f
+    assert not Formular.objects.filter(name="Kaputt").exists() and "Kaputt" in out
+    importieren(export)
+    assert Formular.objects.filter(name="Kontakt").count() == 1
