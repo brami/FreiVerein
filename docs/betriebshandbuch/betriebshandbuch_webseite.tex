@@ -464,8 +464,12 @@ http://mail.neu.verein.example {
 	reverse_proxy 192.0.2.20:80
 }
 \end{befehl}
-Holen lässt er sich als \cmd{fkjs}:
-\cmd{ssh fkjs@192.0.2.20 cat /etc/fv-web/proxy-caddy.txt}.
+Die Datei darf nur root lesen; holen lässt sie sich mit
+\cmd{ssh admin@192.0.2.20 sudo cat /etc/fv-web/proxy-caddy.txt}. Ohne \cmd{sudo} kommt
+„Permission denied“ und beim Weiterleiten per Pipe eine \emph{leere} Datei beim Proxy an --
+vor dem Schreiben also prüfen, dass sie \cmd{reverse\_proxy} enthält, und beim Proxy den
+bisherigen Dateinamen der Seite weiterverwenden (zwei Dateien mit denselben Namen lehnt
+Caddy ab).
 
 \textbf{nginx} (Zertifikate z.\,B.\ mit certbot auf dem Proxy):
 \begin{befehl}

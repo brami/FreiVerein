@@ -1317,9 +1317,10 @@ proxy_eintrag() {
   [[ " $MAIL_WEB " == *" mta-sts.$DOMAIN "* ]] && namen+=", mta-sts.$DOMAIN"
   {
     echo "# FreiVerein ($DOMAIN) – Eintrag für den Reverse Proxy $WEB_PROXY (Caddy)."
-    echo "# Erzeugt von setup-server-fv-web.sh / fv-web-update; beim Proxy z. B. als"
-    echo "# /etc/caddy/sites/$DOMAIN.caddy ablegen und Caddy neu laden. Der Proxy holt die"
-    echo "# Zertifikate; dieser Server (${ich:-?}) spricht nur HTTP auf Port 80."
+    echo "# Erzeugt von setup-server-fv-web.sh / fv-web-update; beim Proxy als eigene Datei"
+    echo "# ablegen (bei Änderungen die bisherige Datei dieser Seite ersetzen, nicht zusätzlich"
+    echo "# anlegen) und Caddy neu laden. Holen: sudo cat $f (nur root lesbar)."
+    echo "# Der Proxy holt die Zertifikate; dieser Server (${ich:-?}) spricht nur HTTP auf Port 80."
     echo
     printf '%s {\n\treverse_proxy %s:80\n}\n' "$namen" "${ich:-IP-DIESES-SERVERS}"
     if [[ -n "$MAIL_HOST" ]]; then
