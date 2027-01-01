@@ -607,3 +607,10 @@ def test_doveadm_ohne_option_m():
 def test_import_abonniert_ordner():
     f = _funktion(_heredoc(MAIL, "FVMAIL"), "uebernehmen")
     assert 'doveadm mailbox subscribe -u "$adresse" "$m"' in f and "-e '^Archiv/'" in f
+
+
+def test_archiv_rechte_ohne_ordner_kein_stern():
+    """01.01.2027: leeres Archiv – das unaufgelöste Muster ".*/" wurde zum Ordner „*“."""
+    f = _funktion(_heredoc(MAIL, "FVMAIL"), "archiv_rechte")
+    schleife = f.split('for datei in "$ARCHIV"/.*/; do')[1]
+    assert schleife.index('[[ -d "$datei" ]] || continue') < schleife.index("basename")
