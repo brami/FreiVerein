@@ -159,7 +159,7 @@ class Webseite(models.Model):
     )
     name_anzeigen = models.BooleanField(
         "Name und Slogan als Text zeigen", default=True,
-        help_text="Ausschalten, wenn das Logo den Namen schon enthält.",
+        help_text="Ausschalten, wenn Logo oder Kopfbild den Namen schon enthalten.",
     )
     ueberschriften_akzent = models.BooleanField(
         "Überschriften in der Akzentfarbe", default=False,
@@ -278,6 +278,11 @@ class Webseite(models.Model):
     @property
     def kopfbild_url(self):
         return self._bild_url("kopfbild")
+
+    @property
+    def name_als_text(self):
+        """Name und Slogan als Text – außer ausgeschaltet und ein Logo oder Kopfbild trägt den Namen."""
+        return self.name_anzeigen or not (self.logo or self.kopfbild)
 
     @property
     def eigene_farben(self):

@@ -268,3 +268,23 @@ def test_kopf_css_raster_und_nicht_schrumpfen():
         assert (f"body.hat-seitenleiste.breite-{breite} .kopfzeile {{ display: grid; "
                 "grid-template-columns: var(--leiste-spalten);") in css
     assert "body.hat-seitenleiste .kopfzeile > .kopf-logo { grid-column: 1;" in css
+
+
+def test_name_ausblenden_mit_kopfbild_statt_logo(client):
+    """Banner mit Schriftzug als Kopfbild: Name ausschaltbar, Kopfbild wird Link mit dem Namen als alt."""
+    w = Webseite.aktuell()
+    w.name, w.kopfbild, w.name_anzeigen = "deb-support", bild("band.jpg", (3000, 200)), False
+    w.save()
+    h = html(client)
+    assert '<span class="name">' not in h
+    assert f'<a class="kopfbild" href="/"><img src="{w.kopfbild_url}" alt="deb-support"></a>' in h
+    assert 'class="kopf-mitte nur-kopfbild"' in h
+
+
+def test_kopfbild_ohne_schalter_bleibt_dekoration(client):
+    w = Webseite.aktuell()
+    w.kopfbild = bild("band.jpg", (3000, 200))
+    w.save()
+    h = html(client)
+    assert '<span class="name">' in h and 'nur-kopfbild' not in h
+    assert f'<div class="kopfbild"><img src="{w.kopfbild_url}" alt=""></div>' in h

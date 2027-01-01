@@ -13,14 +13,14 @@
   <a class="skip" href="#inhalt">Direkt zum Inhalt</a>
   <header class="kopf">
     <div class="rahmen kopfzeile">
-      {% with zeige_text=fv_webseite.name_anzeigen %}
+      {% with zeige_text=fv_webseite.name_als_text %}
       {% if fv_webseite.logo_url %}<a class="kopf-logo" href="{% url 'startseite' %}"{% if zeige_text %} tabindex="-1" aria-hidden="true"{% endif %}><img class="logo" src="{{ fv_webseite.logo_url }}" alt="{% if not zeige_text %}{{ fv_webseite.name }}{% endif %}"></a>{% endif %}
-      <div class="kopf-mitte">
-        {% if zeige_text or not fv_webseite.logo_url %}<a class="marke" href="{% url 'startseite' %}"><span class="marke-text">
+      <div class="kopf-mitte{% if not fv_webseite.logo_url and not zeige_text %} nur-kopfbild{% endif %}">
+        {% if zeige_text %}<a class="marke" href="{% url 'startseite' %}"><span class="marke-text">
           <span class="name">{{ fv_webseite.name }}</span>
           {% if fv_webseite.slogan %}<span class="slogan">{{ fv_webseite.slogan }}</span>{% endif %}
         </span></a>{% endif %}
-        {% if fv_webseite.kopfbild_url %}<div class="kopfbild"><img src="{{ fv_webseite.kopfbild_url }}" alt=""></div>{% endif %}
+        {% if fv_webseite.kopfbild_url %}{% if not zeige_text and not fv_webseite.logo_url %}<a class="kopfbild" href="{% url 'startseite' %}"><img src="{{ fv_webseite.kopfbild_url }}" alt="{{ fv_webseite.name }}"></a>{% else %}<div class="kopfbild"><img src="{{ fv_webseite.kopfbild_url }}" alt=""></div>{% endif %}{% endif %}
       </div>
       {% endwith %}
       <div class="kopf-rechts">
