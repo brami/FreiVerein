@@ -3000,8 +3000,10 @@ bericht() {
   done
   tag="${tag:-$(date -d yesterday +%F)}"
   tmp="$(mktemp)"
+  # „if“ statt „&&“: ohne rotierte Protokolle (neuer Server) bliebe das Muster stehen, [[ -e ]] wäre
+  # falsch und die Schleife endete mit 1 – mit pipefail brach der Bericht dann wortlos ab (02.01.2027)
   for f in /var/log/exim4/mainlog /var/log/exim4/mainlog.[0-9]*; do
-    [[ -e "$f" ]] && { zgrep -h -- "^$tag " "$f" || true; }
+    if [[ -e "$f" ]]; then zgrep -h -- "^$tag " "$f" || true; fi
   done | sort -s -k1,2 > "$tmp"
   zaehle() { grep -cE -- "$1" "$tmp" || true; }
   declare -A z=(

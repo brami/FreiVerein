@@ -482,12 +482,13 @@ BERICHT_ALT = """\
 """
 
 
-def _bericht_lauf(tmp_path, *args, modus="taeglich"):
+def _bericht_lauf(tmp_path, *args, modus="taeglich", rotiert=True):
     import gzip
     logs = tmp_path / "log"; logs.mkdir(exist_ok=True)
     (logs / "mainlog").write_text(BERICHT_LOG)
-    with gzip.open(logs / "mainlog.2.gz", "wt") as f:
-        f.write(BERICHT_ALT)
+    if rotiert:
+        with gzip.open(logs / "mainlog.2.gz", "wt") as f:
+            f.write(BERICHT_ALT)
     tls = tmp_path / "tls"; tls.mkdir(exist_ok=True)
     if not (tls / "fullchain.pem").exists():
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "10",
@@ -614,3 +615,10 @@ def test_archiv_rechte_ohne_ordner_kein_stern():
     f = _funktion(_heredoc(MAIL, "FVMAIL"), "archiv_rechte")
     schleife = f.split('for datei in "$ARCHIV"/.*/; do')[1]
     assert schleife.index('[[ -d "$datei" ]] || continue') < schleife.index("basename")
+
+
+def test_mail_bericht_ohne_rotierte_protokolle(tmp_path):
+    """02.01.2027: neuer Server ohne mainlog.1 – der Bericht brach mit Code 1 ohne Meldung ab."""
+    r = _bericht_lauf(tmp_path, "2027-01-01", "--ausgeben", rotiert=False)
+    assert r.returncode == 0, r.stderr
+    assert "Bericht für 2027-01-01" in r.stdout
