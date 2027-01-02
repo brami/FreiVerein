@@ -34,6 +34,20 @@ Nummern werden nicht neu vergeben.
 - [ ] **FV-14** (Niedrig) Mail-Übersicht `/mail/` ergänzen: Systemadressen (postmaster@, abuse@,
   hostmaster@, webmaster@, root@ → Betreuung), Spalte „Kopie in die Ablage“, Hinweis auf die weiteren
   Domains (-A, -D); ggf. eigenes Recht statt „darf bearbeiten“, falls mehr Stufen bearbeiten dürfen
+- [ ] **FV-15** (Mittel) Administrator-Modus zum Einschalten: Administratoren arbeiten zunächst wie ihre
+  Stufe (z. B. Vorstand); „Administrator-Modus einschalten“ im Konto-Menü mit erneuter Bestätigung
+  (allauth-Reauthentifizierung, Passwort bzw. Zwei-Faktor), gilt nur für die Sitzung und zeitlich begrenzt
+  (z. B. 30 min), Band „Administrator-Modus aktiv bis … · beenden“. Zentrale Prüfung „Administrator **und**
+  Modus aktiv“ statt direkter `is_superuser`-Abfragen (Admin-Site, NurAdministrator, Stufen, Einstellungen,
+  Benutzer, Mail-Ablage); Recht darf nie versehentlich gespeichert werden. Nebeneffekt: Vorstandsansicht
+  zum Prüfen. Lohnt besonders bei mehreren betreuten Seiten (Anfrage 02.01.2027; bis dahin Variante
+  „eigenes Administratorkonto“)
+- [ ] **FV-16** (Mittel) Seite „Benutzer“ im Konto-Menü neben „Mail“ (für alle mit Bearbeitungsrecht, nur
+  ansehen): Name, Benutzername, Stufe, Kreise, externe und Vereinsadresse, Status (aktiv / eingeladen, noch
+  nicht angemeldet / deaktiviert); nach Stufen gruppiert mit Anzahl, darunter Kreise mit Mitgliedern;
+  Filter, Suche, CSV; Link zum Konto in der Verwaltung. Letzte Anmeldung und Zwei-Faktor evtl. nur für
+  Administratoren. Keine neuen Rechte (der Vorstand sieht das in der Verwaltung schon); Datenschutz-
+  erklärung: Zugriff nur für den Vorstand (Anfrage Kreuzau 02.01.2027)
 
 ## Erledigt
 
