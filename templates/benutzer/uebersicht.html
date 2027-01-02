@@ -6,9 +6,8 @@
 
 {% block inhalt %}
   <h1>Benutzer</h1>
-  <p class="hinweis">Alle Konten der Webseite mit Stufe und Kreisen. Anlegen, einladen und ändern unter
-    <a href="{% url 'admin:auth_user_changelist' %}">Verwaltung → Benutzer</a>, Kreise unter
-    <a href="{% url 'admin:seiten_kreis_changelist' %}">Verwaltung → Kreise</a>.
+  <p class="hinweis">Alle Konten der Webseite mit Stufe und Kreisen – nur zum Ansehen. Anlegen, einladen und
+    ändern in der Verwaltung unter „Benutzer“ bzw. „Kreise“.
     Die Liste enthält private Adressen – nur für die Vereinsarbeit verwenden.</p>
 
   <p class="hilfe">{{ aktiv }} aktive Konten:
@@ -18,20 +17,18 @@
   <p class="hilfe"><input type="search" id="suche" data-tabelle="benutzertabelle" placeholder="Name, Adresse, Stufe oder Kreis suchen"
       aria-label="Benutzer durchsuchen"> <a href="?csv=benutzer">als Tabelle (CSV)</a></p>
   <table class="tabelle" id="benutzertabelle">
-    <thead><tr><th>Name</th><th>Stufe</th><th>Kreise</th><th>E-Mail</th><th>Vereinsadresse</th><th>Status</th>
-      {% if admin %}<th>Letzte Anmeldung</th><th>Zwei-Faktor</th>{% endif %}</tr></thead>
+    <thead><tr><th>Name</th><th>Stufe</th><th>Kreise</th><th>E-Mail</th><th>Vereinsadresse</th><th>Status</th></tr></thead>
     <tbody>
     {% for z in zeilen %}
       <tr{% if not z.user.is_active %} class="gedimmt"{% endif %}>
-        <td><a href="{% url 'admin:auth_user_change' z.user.pk %}">{{ z.name }}</a><br><span class="hilfe">{{ z.user.username }}</span></td>
+        <td>{{ z.name }}<br><span class="hilfe">{{ z.user.username }}</span></td>
         <td>{% for s in z.stufen %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
         <td>{% for k in z.kreise %}{{ k.name }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
         <td>{{ z.user.email|default:"–" }}</td>
         <td>{{ z.vereinsadresse|default:"–" }}</td>
         <td>{{ z.status }}</td>
-        {% if admin %}<td>{{ z.user.last_login|date:"j.n.Y H:i"|default:"nie" }}</td><td>{% if z.zwei_faktor %}ja{% else %}nein{% endif %}</td>{% endif %}
       </tr>
-    {% empty %}<tr><td colspan="{% if admin %}8{% else %}6{% endif %}">Keine Konten.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="6">Keine Konten.</td></tr>{% endfor %}
     </tbody>
   </table>
 
@@ -40,7 +37,7 @@
     <thead><tr><th>Kreis</th><th>Personen</th></tr></thead>
     <tbody>
     {% for k, personen in kreise %}
-      <tr><td><a href="{% url 'admin:seiten_kreis_change' k.pk %}">{{ k.name }}</a>{% if k.beschreibung %}<br><span class="hilfe">{{ k.beschreibung }}</span>{% endif %}</td>
+      <tr><td>{{ k.name }}{% if k.beschreibung %}<br><span class="hilfe">{{ k.beschreibung }}</span>{% endif %}</td>
         <td>{% for p in personen %}{{ p.get_full_name|default:p.username }}{% if not p.is_active %} (deaktiviert){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}niemand{% endfor %}</td></tr>
     {% empty %}<tr><td colspan="2">Noch keine Kreise.</td></tr>{% endfor %}
     </tbody>

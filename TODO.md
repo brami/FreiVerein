@@ -42,14 +42,12 @@ Nummern werden nicht neu vergeben.
   Benutzer, Mail-Ablage); Recht darf nie versehentlich gespeichert werden. Nebeneffekt: Vorstandsansicht
   zum Prüfen. Lohnt besonders bei mehreren betreuten Seiten (Anfrage 02.01.2027; bis dahin Variante
   „eigenes Administratorkonto“)
-- [ ] **FV-16** (Mittel) Seite „Benutzer“ im Konto-Menü neben „Mail“ (für alle mit Bearbeitungsrecht, nur
-  ansehen): Name, Benutzername, Stufe, Kreise, externe und Vereinsadresse, Status (aktiv / eingeladen, noch
-  nicht angemeldet / deaktiviert); nach Stufen gruppiert mit Anzahl, darunter Kreise mit Mitgliedern;
-  Filter, Suche, CSV; Link zum Konto in der Verwaltung. Letzte Anmeldung und Zwei-Faktor evtl. nur für
-  Administratoren. Keine neuen Rechte (der Vorstand sieht das in der Verwaltung schon); Datenschutz-
-  erklärung: Zugriff nur für den Vorstand (Anfrage Kreuzau 02.01.2027)
+
 
 ## Erledigt
+
+- [x] **FV-16** Seite „Benutzer“ (02.01.2027, #87/#89): reine Übersicht ohne Bearbeiten-Links, alle
+  Konten (auch Administratoren) mit Stufe, Kreisen, Adressen, Status; Kreise; Suche, CSV
 
 - [x] **FV-1** Kurzadressen für Seiten mit Weiterleitungen – 26.12.2026, #35 (`e88902d`);
   Konzept [`docs/konzepte/kurzadressen.md`](docs/konzepte/kurzadressen.md)
