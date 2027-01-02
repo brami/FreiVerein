@@ -362,3 +362,45 @@ msgid ""
 msgstr ""
 "Damit wird die Anmeldung mit Passwort für diesen Benutzer "
 "<strong>aktiviert</strong>."
+
+msgid "Use a security key"
+msgstr "Passkey verwenden"
+
+msgid "A new security key has been added."
+msgstr "Ein neuer Passkey wurde hinzugefügt."
+
+msgid "Security Key Added"
+msgstr "Passkey hinzugefügt"
+
+msgid "A security key has been removed."
+msgstr "Ein Passkey wurde entfernt."
+
+msgid "Security Key Removed"
+msgstr "Passkey entfernt"
+
+msgid "Security Keys"
+msgstr "Passkeys"
+
+msgid "No security keys have been added."
+msgstr "Es wurde kein Passkey hinzugefügt."
+
+msgid "Security key added."
+msgstr "Passkey hinzugefügt."
+
+msgid "Security key removed."
+msgstr "Passkey entfernt."
+
+msgid "Add Security Key"
+msgstr "Passkey hinzufügen"
+
+msgid "Remove Security Key"
+msgstr "Passkey entfernen"
+
+msgid "Are you sure you want to remove this security key?"
+msgstr "Möchten Sie diesen Passkey wirklich entfernen?"
+
+msgid "Security key"
+msgstr "Passkey"
+
+msgid "Edit Security Key"
+msgstr "Passkey umbenennen"

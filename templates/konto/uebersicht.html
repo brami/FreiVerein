@@ -107,8 +107,11 @@
       {% if profil.vereins_email %}<span class="hilfe">– gilt auch für Ihr Postfach; danach das neue Passwort
       in den Mailprogrammen (Handy, PC) eintragen.</span>{% endif %}</li>
     <li>Zwei-Faktor-Anmeldung:
-      {% if zwei_faktor %}eingerichtet – <a href="{% url 'mfa_index' %}">verwalten</a>
-      {% else %}nicht eingerichtet – <a href="{% url 'mfa_activate_totp' %}">einrichten</a>{% endif %}
+      {% if zwei_faktor.app or zwei_faktor.passkeys %}eingerichtet
+        ({% if zwei_faktor.app %}Authenticator-App{% if zwei_faktor.passkeys %}, {% endif %}{% endif %}{% if zwei_faktor.passkeys %}{{ zwei_faktor.passkeys }} Passkey{{ zwei_faktor.passkeys|pluralize:"s" }}{% endif %})
+        – <a href="{% url 'mfa_index' %}">verwalten</a>
+      {% else %}nicht eingerichtet – <a href="{% url 'mfa_index' %}">einrichten</a>
+        <span class="hilfe">(mit Authenticator-App oder Passkey)</span>{% endif %}
       {% if pflicht %}<span class="hilfe">(für Ihre Stufe vorgeschrieben)</span>{% endif %}
     </li>
   </ul>

@@ -50,7 +50,7 @@
 
 \begin{dshinweis}[title=Kurz und knapp]
 \begin{enumerate}
-  \item Anmelden mit Passwort \emph{und} sechsstelligem Code aus der
+  \item Anmelden mit Passwort \emph{und} Passkey oder Code aus der
         Authenticator-App; die Zwei-Faktor-Anmeldung ist für den Vorstand Pflicht.
   \item \knopf{+ Neue Seite} auf der Startseite: Titel, Datum, \emph{Sichtbar für},
         Text, Dateien. \knopf{Speichern}.
@@ -109,38 +109,89 @@ Anhänge und Bilder haben immer dieselbe Sichtbarkeit wie ihre Seite.
 % ------------------------------------------------------------------
 \section{Anmelden mit Zwei-Faktor}
 
-Wer Seiten bearbeiten darf, muss sich zusätzlich mit einem Code aus einer
-Authenticator-App auf dem Smartphone anmelden, etwa \emph{Aegis}, \emph{FreeOTP},
-\emph{Google} oder \emph{Microsoft Authenticator}. So reicht ein ausgespähtes
-Passwort allein nicht, um Inhalte zu ändern oder Mails an alle Mitglieder zu
-verschicken.
+Wer Seiten bearbeiten darf, muss die Anmeldung nach dem Passwort zusätzlich
+bestätigen. So reicht ein ausgespähtes Passwort allein nicht, um Inhalte zu ändern
+oder Mails an alle Mitglieder zu verschicken. Dafür gibt es zwei
+\textbf{gleichwertige} Wege -- einer genügt, Sie können aber auch beide einrichten:
+
+\begin{description}
+  \item[Authenticator-App] Ein sechsstelliger Code, der alle 30~Sekunden wechselt,
+    z.\,B. aus \emph{Aegis}, \emph{FreeOTP}, \emph{2FAS}, \emph{Google} oder
+    \emph{Microsoft Authenticator}. Funktioniert an jedem Gerät, auch an einem
+    fremden PC.
+  \item[Passkey] Ein Schlüssel, den Ihr Gerät (iPhone, Android, Windows, Mac)
+    speichert und mit Fingerabdruck, Gesicht oder Geräte-PIN freigibt -- kein Code
+    abtippen. Passkeys sind zudem gegen gefälschte Anmeldeseiten geschützt.
+\end{description}
+
+Das \textbf{Passwort bleibt immer der erste Schritt}. Es gilt auch für Ihr
+Vereinspostfach im Mailprogramm.
 
 \subsection*{Einrichten (einmalig)}
 
-Nach der ersten Anmeldung führt jede Seite zur Einrichtung:
+Nach der ersten Anmeldung führt jede Seite zur Übersicht \emph{Zwei-Faktor-Anmeldung}.
+Dort wählen Sie \emph{Einrichten} (App) oder \emph{Passkey hinzufügen}.
 
+\foto[0.62\textwidth]{v01_zwei_faktor_pflicht}{Auswahl beim ersten Anmelden:
+  Authenticator-App oder Passkey}
+
+\emph{Authenticator-App:}
 \begin{enumerate}
   \item In der App ein neues Konto hinzufügen und den QR-Code scannen.
   \item Den sechsstelligen Code aus der App bei \emph{Authentifizierungscode}
         eintragen und \knopf{Aktivieren} klicken.
 \end{enumerate}
 
-\foto[0.62\textwidth]{v01_zwei_faktor_pflicht}{Einrichtung der Zwei-Faktor-Anmeldung
-  beim ersten Anmelden}
+\emph{Passkey:}
+\begin{enumerate}
+  \item Einen Namen vergeben, an dem Sie das Gerät erkennen (vorgeschlagen wird
+        z.\,B. „iPhone“), und \knopf{Passkey anlegen} klicken.
+  \item Das Gerät fragt nach Fingerabdruck, Gesicht oder PIN und speichert den
+        Passkey -- auf iPhone, iPad und Mac im iCloud-Schlüsselbund, unter Android im
+        Google Passwortmanager, unter Windows in Windows Hello.
+  \item Sitzen Sie am PC und wollen den Passkey auf dem Handy speichern, wählen Sie
+        in der Abfrage des Browsers „anderes Gerät“ und scannen den QR-Code mit dem
+        Handy.
+\end{enumerate}
+
+\foto[0.62\textwidth]{v01b_passkey_hinzufuegen}{Passkey hinzufügen}
+
+Sie können \textbf{mehrere Passkeys} anlegen, z.\,B. für Handy und Laptop. Passkeys
+im iCloud-Schlüsselbund oder im Google-Konto stehen ohnehin auf allen Geräten
+desselben Kontos bereit. Nach dem ersten App-Code oder Passkey zeigt die Webseite
+Ihre \textbf{Wiederherstellungscodes} an (siehe unten).
 
 \subsection*{Anmelden}
 
-Nach Benutzername und Passwort fragt die Webseite nach dem aktuellen Code aus
-der App. Der Code wechselt alle 30~Sekunden.
+Nach Benutzername und Passwort fragt die Webseite nach dem zweiten Faktor. Mit
+Passkey: \knopf{Mit Passkey bestätigen} klicken und am Gerät freigeben. Mit App:
+den aktuellen Code eintragen. Haben Sie beides eingerichtet, können Sie jedes Mal
+frei wählen.
 
-\foto[0.62\textwidth]{v02_code_eingeben}{Code aus der App eingeben}
+\begin{center}
+  \begin{minipage}[t]{0.47\textwidth}\centering
+    \fcolorbox{dsgrau!60}{white}{\includegraphics[width=0.95\textwidth]{v02b_passkey_bestaetigen}}\\[2pt]
+    {\small Mit Passkey bestätigen}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}\centering
+    \fcolorbox{dsgrau!60}{white}{\includegraphics[width=0.95\textwidth]{v02_code_eingeben}}\\[2pt]
+    {\small Code aus der App eingeben}
+  \end{minipage}
+\end{center}
+
+\subsection*{Verwalten}
+
+Unter \emph{Mein Konto} $\rightarrow$ \emph{Zwei-Faktor-Anmeldung} $\rightarrow$
+\knopf{verwalten} können Sie die App entfernen oder neu einrichten, Passkeys
+hinzufügen, umbenennen und entfernen (etwa nach dem Verkauf eines Handys) sowie
+neue Wiederherstellungscodes erzeugen.
 
 \begin{dshinweis}[title=Für den Notfall vorsorgen]
-Unter \emph{Mein Konto} $\rightarrow$ \emph{Zwei-Faktor-Anmeldung}
-$\rightarrow$ \knopf{verwalten} \textbf{Wiederherstellungscodes} erzeugen,
-ausdrucken und sicher aufbewahren. Damit kommen Sie auch ohne Smartphone in
+Die \textbf{Wiederherstellungscodes} ausdrucken oder im Passwortmanager ablegen.
+Jeder Code ersetzt einmal App oder Passkey -- damit kommen Sie auch ohne Handy in
 Ihr Konto. Ohne Codes kann nur die Betreuung der Webseite die
-Zwei-Faktor-Anmeldung zurücksetzen.
+Zwei-Faktor-Anmeldung zurücksetzen. Wer App \emph{und} Passkey eingerichtet hat,
+hat zusätzlich einen zweiten Weg.
 \end{dshinweis}
 
 % ------------------------------------------------------------------
@@ -622,9 +673,14 @@ E-Mail-Adresse, Stufe und die Angaben zum Postfach.
   \item[Die Statusseite meldet „Der Versanddienst meldet sich nicht“.]
     Dann verschickt der Server gerade keine Mails. Bitte die Betreuung
     informieren.
-  \item[Smartphone mit der Authenticator-App verloren.]
-    Mit einem Wiederherstellungscode anmelden und die App neu einrichten;
-    ohne Codes die Betreuung bitten, die Zwei-Faktor-Anmeldung zurückzusetzen.
+  \item[Smartphone mit Authenticator-App oder Passkey verloren.]
+    Mit einem Wiederherstellungscode (oder dem anderen eingerichteten Weg)
+    anmelden, den Passkey des verlorenen Geräts unter \emph{Zwei-Faktor-Anmeldung}
+    entfernen und App bzw. Passkey neu einrichten; ohne Codes die Betreuung
+    bitten, die Zwei-Faktor-Anmeldung zurückzusetzen.
+  \item[Der Browser bietet keinen Passkey an.]
+    Ältere Geräte und Browser unterstützen Passkeys teils nicht. Dann die
+    Authenticator-App verwenden -- sie ist gleichwertig.
 \end{description}
 
 % ------------------------------------------------------------------

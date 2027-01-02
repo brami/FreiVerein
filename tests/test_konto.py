@@ -87,8 +87,9 @@ def test_vorstand_muss_zwei_faktor_einrichten(client, pflicht):
     assert r.status_code == 302
     for url in ["/", reverse("seite_neu"), reverse("admin:index")]:
         r = client.get(url)
-        assert r.status_code == 302 and r["Location"] == reverse("mfa_activate_totp"), url
-    # Einrichtung, Konto und Abmelden bleiben erreichbar
+        assert r.status_code == 302 and r["Location"] == reverse("mfa_index"), url
+    # Einrichtung (App oder Passkey), Konto und Abmelden bleiben erreichbar
+    assert client.get(reverse("mfa_index")).status_code == 200
     assert client.get(reverse("mfa_activate_totp")).status_code == 200
     assert client.get(reverse("konto")).status_code == 200
 

@@ -10,11 +10,14 @@ Nummern werden nicht neu vergeben.
 - [ ] **FV-10** (Niedrig) „Neue Seite“ im Konto-Menü oben rechts (neben „Verwaltung“) für alle, die
   bearbeiten dürfen – bisher steht der Knopf nur auf der Startseite und unter Aktuelles, daher wirkt
   es, als könne der Vorstand keine Seiten anlegen (Rückmeldung Kreuzau, 01.01.2027)
-- [ ] **FV-11** (Mittel) Passkeys (WebAuthn) als zweiter Faktor zusätzlich zur Authenticator-App – für
-  viele einfacher (Fingerabdruck, Gesicht, PIN des Geräts), sicherer als App oder E-Mail-Code; allauth
-  `MFA_SUPPORTED_TYPES` um `"webauthn"`, CSP/JS prüfen, Anleitungen. Passkeys sind an die Domain
-  gebunden: erst **nach** der Umstellung von `neu.…` auf die Hauptdomain einführen (sonst neu anlegen).
-  E-Mail-Code als zweiter Faktor vorerst nicht (Entscheidung 01.01.2027)
+- [x] **FV-11** Stufe A (02.01.2027): Passkeys (WebAuthn) als zweiter Faktor, gleichwertig zur
+  Authenticator-App (eines genügt, auch für die Pflicht; beides und mehrere Passkeys möglich);
+  Passwort bleibt immer erster Schritt, Entsperren am Gerät Pflicht (`required`). Eigene Seiten für
+  Übersicht, Anmeldung, Passkeys (Begriff „Passkey“ statt „Sicherheitsschlüssel“), Tests mit
+  simuliertem Gerät, Anleitungen. E-Mail-Code als zweiter Faktor vorerst nicht (Entscheidung 01.01.2027)
+- [ ] **FV-11b** (Niedrig) Anmeldung nur mit Passkey (`MFA_PASSKEY_LOGIN_ENABLED`) als Option je
+  Webseite, z. B. für Kunden ohne Vereinspostfach. Dann mit deutlichem Hinweis, dass das Passwort fürs
+  Mailprogramm weiter gilt. Vorerst nicht gewünscht (jede Anmeldung mit Passwort)
 - [ ] **FV-8** (Niedrig) JSON-Editor für den Aufbau der Formulare: Farben, Zeilennummern, Einklappen,
   Fehler an der Stelle (z. B. CodeMirror, lokal mitgeliefert wegen CSP) – lohnt erst bei vielen oder
   großen Formularen

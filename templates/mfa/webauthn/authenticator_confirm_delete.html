@@ -1,0 +1,21 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth fv_konto %}
+{% block content %}
+    {% zweite_faktoren user as f %}
+    {% element h1 %}Passkey entfernen{% endelement %}
+    {% element p %}Möchten Sie den Passkey „{{ authenticator }}“ wirklich entfernen? Er kann danach nicht mehr
+        zur Anmeldung verwendet werden. Auf dem Gerät bleibt er gespeichert, bis Sie ihn dort löschen
+        (z. B. iPhone: Einstellungen → Passwörter).{% endelement %}
+    {% if not f.app and f.passkeys == 1 %}
+        {% element p %}<strong>Das ist Ihr letzter zweiter Faktor.</strong> Danach ist die Zwei-Faktor-Anmeldung
+            ausgeschaltet; ist sie für Ihre Stufe vorgeschrieben, müssen Sie sie sofort neu einrichten.{% endelement %}
+    {% endif %}
+    {% url 'mfa_remove_webauthn' pk=authenticator.pk as action_url %}
+    {% element form method="post" action=action_url no_visible_fields=True %}
+        {% slot actions %}
+            {% csrf_token %}
+            {% element button tags="danger" type="submit" %}Entfernen{% endelement %}
+            <a href="{% url 'mfa_list_webauthn' %}">Abbrechen</a>
+        {% endslot %}
+    {% endelement %}
+{% endblock %}
