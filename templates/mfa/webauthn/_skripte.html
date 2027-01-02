@@ -1,0 +1,5 @@
+{% load static %}
+{% comment %}Skripte für Passkeys (allauth) plus verständliche Fehlermeldungen.{% endcomment %}
+<p id="passkey-meldung" class="nachricht error" role="alert" hidden></p>
+{% include "mfa/webauthn/snippets/scripts.html" %}
+<script src="{% static 'js/passkey.js' %}"></script>

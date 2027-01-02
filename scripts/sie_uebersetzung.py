@@ -106,6 +106,23 @@ NACHTRAG.update({
     "This action will <strong>enable</strong> password-based authentication for this user.":
         "Damit wird die Anmeldung mit Passwort für diesen Benutzer <strong>aktiviert</strong>.",
 })
+# allauth nennt Passkeys „Sicherheitsschlüssel“ – hier einheitlich „Passkey“
+NACHTRAG.update({
+    'Use a security key': 'Passkey verwenden',
+    'A new security key has been added.': 'Ein neuer Passkey wurde hinzugefügt.',
+    'Security Key Added': 'Passkey hinzugefügt',
+    'A security key has been removed.': 'Ein Passkey wurde entfernt.',
+    'Security Key Removed': 'Passkey entfernt',
+    'Security Keys': 'Passkeys',
+    'No security keys have been added.': 'Es wurde kein Passkey hinzugefügt.',
+    'Security key added.': 'Passkey hinzugefügt.',
+    'Security key removed.': 'Passkey entfernt.',
+    'Add Security Key': 'Passkey hinzufügen',
+    'Remove Security Key': 'Passkey entfernen',
+    'Are you sure you want to remove this security key?': 'Möchten Sie diesen Passkey wirklich entfernen?',
+    'Security key': 'Passkey',
+    'Edit Security Key': 'Passkey umbenennen',
+})
 for msgid, sie in NACHTRAG.items():
     po.append(polib.POEntry(msgid=msgid, msgstr=sie))
 po.save(sys.argv[2] + "/django.po")

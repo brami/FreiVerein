@@ -1,5 +1,6 @@
 """Zwei-Faktor-Anmeldung einer Person zurücksetzen (z. B. Smartphone verloren, keine
-Wiederherstellungscodes).
+Wiederherstellungscodes). Entfernt Authenticator-App, alle Passkeys und die
+Wiederherstellungscodes.
 
     sudo fv-manage zwei_faktor_zuruecksetzen <benutzername oder e-mail>
 
@@ -16,7 +17,8 @@ from seiten import rechte
 
 
 class Command(BaseCommand):
-    help = "Zwei-Faktor-Anmeldung (Authenticator-App, Wiederherstellungscodes) einer Person löschen."
+    help = ("Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes) "
+            "einer Person löschen.")
 
     def add_arguments(self, parser):
         parser.add_argument("person", help="Benutzername oder E-Mail-Adresse")
@@ -28,7 +30,8 @@ class Command(BaseCommand):
             raise CommandError(f"Keine eindeutige Person „{person}“ gefunden.")
         user = treffer[0]
         geloescht = Authenticator.objects.filter(user=user)
-        arten = sorted(set(geloescht.values_list("type", flat=True)))
+        namen = {"totp": "Authenticator-App", "webauthn": "Passkey", "recovery_codes": "Wiederherstellungscodes"}
+        arten = sorted({namen.get(t, t) for t in geloescht.values_list("type", flat=True)})
         anzahl, _ = geloescht.delete()
         if not anzahl:
             self.stdout.write(f"{user.username}: keine Zwei-Faktor-Anmeldung eingerichtet – nichts zu tun.")

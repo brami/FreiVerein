@@ -1,0 +1,15 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth %}
+{% block content %}
+    {% element h1 %}Passkey umbenennen{% endelement %}
+    {% element form form=form method="post" %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form %}{% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            {% element button id="mfa_webauthn_edit" type="submit" %}Speichern{% endelement %}
+            <a href="{% url 'mfa_list_webauthn' %}">Abbrechen</a>
+        {% endslot %}
+    {% endelement %}
+{% endblock %}

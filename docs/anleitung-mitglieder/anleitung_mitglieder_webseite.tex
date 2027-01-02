@@ -308,33 +308,44 @@ ist. Hilft das nicht, wenden Sie sich an den Vorstand.
 \section{Zwei-Faktor-Anmeldung (freiwillig)}
 
 Für Mitglieder ist die Zwei-Faktor-Anmeldung freiwillig, für den Vorstand
-Pflicht. Sie schützt Ihr Konto zusätzlich: Bei der Anmeldung braucht man
-außer dem Passwort einen sechsstelligen Code aus einer App auf Ihrem
-Smartphone. Ein gestohlenes Passwort allein reicht dann nicht mehr.
+Pflicht. Sie schützt Ihr Konto zusätzlich: Nach dem Passwort bestätigen Sie
+die Anmeldung noch einmal. Ein gestohlenes Passwort allein reicht dann nicht
+mehr. Dafür gibt es zwei gleichwertige Wege -- einer genügt, beide sind möglich:
 
-Sie benötigen eine Authenticator-App, zum Beispiel \emph{Aegis} oder
-\emph{FreeOTP} (frei), \emph{Google Authenticator} oder \emph{Microsoft
-Authenticator}.
+\begin{description}
+  \item[Authenticator-App] Ein sechsstelliger Code aus einer App auf dem
+    Smartphone, zum Beispiel \emph{Aegis} oder \emph{FreeOTP} (frei),
+    \emph{Google Authenticator} oder \emph{Microsoft Authenticator}.
+  \item[Passkey] Ihr Gerät (iPhone, Android, Windows, Mac) speichert einen
+    Schlüssel und gibt ihn mit Fingerabdruck, Gesicht oder Geräte-PIN frei.
+    Sie können mehrere Passkeys anlegen, etwa für Handy und Laptop.
+\end{description}
 
-\begin{enumerate}
-  \item \emph{Mein Konto} $\rightarrow$ \emph{Zwei-Faktor-Anmeldung}
-        $\rightarrow$ \knopf{einrichten}.
-  \item In der App ein neues Konto hinzufügen und den QR-Code scannen.
-  \item Den sechsstelligen Code aus der App bei \emph{Authentifizierungscode}
+Einrichten unter \emph{Mein Konto} $\rightarrow$ \emph{Zwei-Faktor-Anmeldung}
+$\rightarrow$ \knopf{einrichten}:
+
+\begin{itemize}
+  \item \emph{App:} \knopf{Einrichten}, in der App ein neues Konto hinzufügen, den
+        QR-Code scannen, den sechsstelligen Code bei \emph{Authentifizierungscode}
         eintragen und \knopf{Aktivieren} klicken.
-\end{enumerate}
+  \item \emph{Passkey:} \knopf{Passkey hinzufügen}, einen Namen vergeben (z.\,B.
+        „iPhone“), \knopf{Passkey anlegen} klicken und am Gerät mit Fingerabdruck,
+        Gesicht oder PIN bestätigen.
+\end{itemize}
 
-\foto[0.6\textwidth]{10_zwei_faktor}{Zwei-Faktor-Anmeldung einrichten}
+\foto[0.6\textwidth]{10_zwei_faktor}{Authenticator-App einrichten}
 
-Ab jetzt fragt die Webseite nach dem Passwort zusätzlich nach dem aktuellen
-Code aus der App.
+Ab jetzt fragt die Webseite nach dem Passwort zusätzlich nach dem Code aus der
+App oder nach Ihrem Passkey (\knopf{Mit Passkey bestätigen}). Das Passwort
+bleibt immer der erste Schritt.
 
 \begin{dshinweis}[title=Wichtig: für den Notfall vorsorgen]
 Unter \emph{Mein Konto} $\rightarrow$ \emph{Zwei-Faktor-Anmeldung}
 $\rightarrow$ \knopf{verwalten} können Sie \textbf{Wiederherstellungscodes}
 erzeugen. Drucken Sie diese aus oder notieren Sie sie und bewahren Sie sie
 sicher auf. Mit einem dieser Codes kommen Sie auch ohne Smartphone in Ihr
-Konto, etwa bei Verlust oder Wechsel des Geräts.
+Konto, etwa bei Verlust oder Wechsel des Geräts. Sie werden nach dem ersten
+App-Code oder Passkey automatisch erzeugt.
 \end{dshinweis}
 
 % ------------------------------------------------------------------
@@ -389,9 +400,10 @@ legen Sie die Webseite wie eine App auf den Startbildschirm.
   \item[Kann ich den Newsletter abbestellen?]
     Nein. Über den Newsletter verschickt der Verein Mitteilungen an seine
     Mitglieder, zum Beispiel Einladungen zur Mitgliederversammlung.
-  \item[Smartphone mit der Authenticator-App verloren.]
-    Melden Sie sich mit einem Wiederherstellungscode an und richten Sie die
-    App neu ein. Haben Sie keine Codes, wenden Sie sich an den Vorstand.
+  \item[Smartphone mit Authenticator-App oder Passkey verloren.]
+    Melden Sie sich mit einem Wiederherstellungscode an, entfernen Sie den
+    Passkey des verlorenen Geräts und richten Sie App bzw. Passkey neu ein.
+    Haben Sie keine Codes, wenden Sie sich an den Vorstand.
 \end{description}
 
 % ------------------------------------------------------------------

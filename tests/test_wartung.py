@@ -29,7 +29,7 @@ def test_zwei_faktor_zuruecksetzen():
     vera.groups.add(S(VORSTAND).gruppe)
     TOTP.activate(vera, "JBSWY3DPEHPK3PXP")
     out = befehl("zwei_faktor_zuruecksetzen", "VERA@example.org")
-    assert "zurückgesetzt (totp)" in out and "neu einrichten" in out
+    assert "zurückgesetzt (Authenticator-App)" in out and "neu einrichten" in out
     assert not Authenticator.objects.filter(user=vera).exists()
     assert "nichts zu tun" in befehl("zwei_faktor_zuruecksetzen", "vera")
     with pytest.raises(CommandError):

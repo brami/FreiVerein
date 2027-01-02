@@ -1360,6 +1360,29 @@ Vorher sicherstellen, dass die Anfrage wirklich von der Person kommt (z.\,B.\
 Rückruf). Personen mit Bearbeitungsrecht müssen die Zwei-Faktor-Anmeldung bei der
 nächsten Anmeldung neu einrichten.
 
+Der Befehl entfernt Authenticator-App, \emph{alle} Passkeys und die
+Wiederherstellungscodes der Person.
+
+\subsection{Passkeys (zweiter Faktor)}
+
+Als zweiter Faktor gelten Authenticator-App (TOTP) und Passkeys (WebAuthn)
+gleichwertig; für die Zwei-Faktor-Pflicht genügt eines davon. Eine Anmeldung nur
+mit Passkey ist abgeschaltet (\cmd{MFA\_PASSKEY\_LOGIN\_ENABLED = False}): Das
+Passwort bleibt erster Schritt, auch weil IMAP/SMTP es weiter brauchen. Passkeys
+verlangen die Entsperrung am Gerät (\cmd{MFA\_WEBAUTHN\_USER\_VERIFICATION =
+"required"}).
+
+\begin{itemize}
+  \item Ein Passkey gilt für den Hostnamen, unter dem er angelegt wurde (RP-ID =
+        Host der Anfrage). Deshalb leiten \cmd{www}, Umlaut- und Zusatzdomains
+        auf die Hauptdomain um. \textbf{Wechselt die Hauptdomain}, sind alle
+        Passkeys ungültig; die Personen melden sich dann mit App oder
+        Wiederherstellungscode an und legen neue Passkeys an.
+  \item Am Server ist nichts einzurichten; es reicht \cmd{fv-web-update}.
+  \item Jede Person sieht ihre Faktoren unter \emph{Mein Konto}
+        $\rightarrow$ \emph{Zwei-Faktor-Anmeldung}.
+\end{itemize}
+
 \subsection{Gelöschte Seite zurückholen}
 
 \begin{befehl}

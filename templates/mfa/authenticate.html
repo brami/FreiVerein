@@ -1,0 +1,54 @@
+{% extends "mfa/base_entrance.html" %}
+{% comment %}Zweiter Schritt der Anmeldung: Passkey oder Code aus der App (gleichwertig); ein
+Wiederherstellungscode geht immer im Codefeld.{% endcomment %}
+{% load allauth fv_konto %}
+{% block head_title %}Anmelden{% endblock head_title %}
+{% block content %}
+    {% zweite_faktoren form.user as f %}
+    {% element h1 %}Zwei-Faktor-Anmeldung{% endelement %}
+    {% if f.passkeys and webauthn_form %}
+        {% element p %}Bitte bestätigen Sie die Anmeldung mit Ihrem Passkey{% if f.app %} oder mit einem Code aus
+            Ihrer Authenticator-App{% endif %}.{% endelement %}
+        <p><button id="mfa_webauthn_authenticate" type="button" data-passkey>Mit Passkey bestätigen</button></p>
+        {% url 'mfa_authenticate' as action_url %}
+        {% element form id="webauthn_form" form=webauthn_form method="post" action=action_url no_visible_fields=True %}
+            {% slot body %}
+                {% csrf_token %}
+                {% element fields form=webauthn_form %}{% endelement %}
+            {% endslot %}
+        {% endelement %}
+        {{ js_data|json_script:"js_data" }}
+        {% include "mfa/webauthn/_skripte.html" %}
+        <script data-allauth-onload="allauth.webauthn.forms.authenticateForm" type="application/json">{
+    "ids": {
+        "authenticate": "mfa_webauthn_authenticate",
+        "credential": "{{ webauthn_form.credential.auto_id }}",
+        "data": "js_data"
+    }
+}
+        </script>
+        {% element hr %}{% endelement %}
+    {% endif %}
+
+    {% if f.app %}
+        {% element p %}{% if f.passkeys %}Oder geben{% else %}Bitte geben{% endif %} Sie den Code aus Ihrer
+            Authenticator-App ein (oder einen Wiederherstellungscode):{% endelement %}
+    {% else %}
+        {% element p %}Kein Passkey zur Hand? Dann geben Sie einen Ihrer Wiederherstellungscodes ein:{% endelement %}
+    {% endif %}
+    {% url 'mfa_authenticate' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form unlabeled=True %}{% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            {% element button type="submit" tags="primary,mfa,login" %}Anmelden{% endelement %}
+            {% element button type="submit" form="logout-from-stage" tags="link,mfa,cancel" %}Abbrechen{% endelement %}
+        {% endslot %}
+    {% endelement %}
+    <form id="logout-from-stage" method="post" action="{% url 'account_logout' %}">
+        <input type="hidden" name="next" value="{% url 'account_login' %}">
+        {% csrf_token %}
+    </form>
+{% endblock content %}

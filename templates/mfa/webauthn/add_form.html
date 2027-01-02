@@ -1,0 +1,33 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth %}
+{% block content %}
+    {% element h1 %}Passkey hinzufügen{% endelement %}
+    {% element p %}Geben Sie dem Passkey einen Namen, an dem Sie das Gerät erkennen (z. B. „iPhone“ oder
+        „Laptop“), und klicken Sie auf „Passkey anlegen“. Ihr Gerät fragt dann nach Fingerabdruck, Gesicht
+        oder PIN und speichert den Passkey – auf dem iPhone im iCloud-Schlüsselbund, unter Android im
+        Google Passwortmanager, unter Windows in Windows Hello.{% endelement %}
+    {% url 'mfa_add_webauthn' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form %}{% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            <button id="mfa_webauthn_add" type="button" data-passkey>Passkey anlegen</button>
+            <a href="{% url 'mfa_index' %}">Abbrechen</a>
+        {% endslot %}
+    {% endelement %}
+    {% element p %}Wollen Sie den Passkey auf einem anderen Gerät speichern (z. B. dem Handy, während Sie am
+        Laptop sind), wählen Sie in der Abfrage des Browsers „anderes Gerät“ bzw. den QR-Code.{% endelement %}
+    {% include "mfa/webauthn/_skripte.html" %}
+    {{ js_data|json_script:"js_data" }}
+    <script data-allauth-onload="allauth.webauthn.forms.addForm" type="application/json">{
+    "ids": {
+        "add": "mfa_webauthn_add",
+        "passwordless": "{{ form.passwordless.auto_id }}",
+        "credential": "{{ form.credential.auto_id }}",
+        "data": "js_data"
+    }
+}
+    </script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "mfa/base_manage.html" %}
+{% comment %}Übersicht Zwei-Faktor-Anmeldung: Authenticator-App und Passkeys sind gleichwertig,
+eines von beiden genügt; Wiederherstellungscodes sind der Rückfall.{% endcomment %}
+{% load allauth %}
+{% block head_title %}Zwei-Faktor-Anmeldung{% endblock head_title %}
+{% block content %}
+    {% element h1 tags="mfa,index" %}Zwei-Faktor-Anmeldung{% endelement %}
+    {% element p %}Nach dem Passwort bestätigen Sie die Anmeldung zusätzlich – mit einem Code aus einer
+        <strong>Authenticator-App</strong> oder mit einem <strong>Passkey</strong> (Fingerabdruck, Gesicht oder
+        Geräte-PIN). Beides ist gleichwertig; eines genügt, Sie können aber auch beides einrichten.{% endelement %}
+
+    {% element panel %}
+        {% slot title %}Authenticator-App{% endslot %}
+        {% slot body %}
+            {% if authenticators.totp %}
+                {% element p %}Eingerichtet.{% endelement %}
+            {% else %}
+                {% element p %}Nicht eingerichtet. Geeignet sind z. B. Google Authenticator, Microsoft
+                    Authenticator, 2FAS oder die Passwörter-App auf dem iPhone.{% endelement %}
+            {% endif %}
+        {% endslot %}
+        {% slot actions %}
+            {% url 'mfa_deactivate_totp' as deactivate_url %}
+            {% url 'mfa_activate_totp' as activate_url %}
+            {% if authenticators.totp %}
+                {% element button href=deactivate_url tags="danger,delete,panel" %}Entfernen{% endelement %}
+            {% else %}
+                {% element button href=activate_url tags="panel" %}Einrichten{% endelement %}
+            {% endif %}
+        {% endslot %}
+    {% endelement %}
+
+    {% element panel %}
+        {% slot title %}Passkeys{% endslot %}
+        {% slot body %}
+            {% with anzahl=authenticators.webauthn|length %}
+            {% if anzahl %}
+                {% element p %}{{ anzahl }} Passkey{{ anzahl|pluralize:"s" }} eingerichtet.{% endelement %}
+            {% else %}
+                {% element p %}Kein Passkey eingerichtet. Ein Passkey wird auf Ihrem Gerät gespeichert
+                    (iPhone, Android, Windows, Mac) und mit Fingerabdruck, Gesicht oder PIN freigegeben.
+                    Sie können mehrere anlegen, z. B. für Handy und Laptop.{% endelement %}
+            {% endif %}
+            {% endwith %}
+        {% endslot %}
+        {% slot actions %}
+            {% url 'mfa_list_webauthn' as webauthn_list_url %}
+            {% url 'mfa_add_webauthn' as webauthn_add_url %}
+            {% if authenticators.webauthn|length %}
+                {% element button href=webauthn_list_url tags="panel" %}Verwalten{% endelement %}
+            {% endif %}
+            {% element button href=webauthn_add_url tags="panel" %}Passkey hinzufügen{% endelement %}
+        {% endslot %}
+    {% endelement %}
+
+    {% with total_count=authenticators.recovery_codes.generate_codes|length unused_count=authenticators.recovery_codes.get_unused_codes|length %}
+    {% element panel %}
+        {% slot title %}Wiederherstellungscodes{% endslot %}
+        {% slot body %}
+            {% if authenticators.recovery_codes %}
+                {% element p %}{{ unused_count }} von {{ total_count }} Codes noch unbenutzt. Jeder Code ersetzt
+                    einmal App oder Passkey – für den Notfall, z. B. wenn das Handy verloren ist. Bitte
+                    ausgedruckt oder im Passwortmanager aufbewahren.{% endelement %}
+            {% else %}
+                {% element p %}Werden automatisch erzeugt, sobald App oder Passkey eingerichtet sind.{% endelement %}
+            {% endif %}
+        {% endslot %}
+        {% if is_mfa_enabled %}
+            {% if authenticators.recovery_codes and unused_count > 0 and not MFA_RECOVERY_CODES_SHOW_ONCE %}
+                {% slot actions %}
+                    {% url 'mfa_view_recovery_codes' as view_url %}
+                    {% element button href=view_url tags="panel" %}Anzeigen{% endelement %}
+                {% endslot %}
+                {% slot actions %}
+                    {% url 'mfa_download_recovery_codes' as download_url %}
+                    {% element button href=download_url tags="secondary,panel" %}Herunterladen{% endelement %}
+                {% endslot %}
+            {% endif %}
+            {% slot actions %}
+                {% url 'mfa_generate_recovery_codes' as generate_url %}
+                {% element button href=generate_url tags="secondary,panel" %}Neu erzeugen{% endelement %}
+            {% endslot %}
+        {% endif %}
+    {% endelement %}
+    {% endwith %}
+    {% element p %}<a href="{% url 'konto' %}">Zurück zu „Mein Konto“</a>{% endelement %}
+{% endblock content %}

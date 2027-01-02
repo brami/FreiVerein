@@ -1,0 +1,23 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth %}
+{% block content %}
+    {% element h1 %}Passkeys{% endelement %}
+    {% if authenticators|length == 0 %}
+        {% element p %}Kein Passkey eingerichtet.{% endelement %}
+    {% else %}
+        <table class="tabelle">
+            <thead><tr><th>Name</th><th>Angelegt</th><th>Zuletzt benutzt</th><th></th></tr></thead>
+            <tbody>
+            {% for authenticator in authenticators %}
+                <tr><td>{{ authenticator }}</td>
+                    <td>{{ authenticator.created_at|date:"j.n.Y" }}</td>
+                    <td>{% if authenticator.last_used_at %}{{ authenticator.last_used_at|date:"j.n.Y H:i" }}{% else %}noch nie{% endif %}</td>
+                    <td><a href="{% url 'mfa_edit_webauthn' pk=authenticator.pk %}">umbenennen</a> ·
+                        <a href="{% url 'mfa_remove_webauthn' pk=authenticator.pk %}">entfernen</a></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+    {% element p %}<a href="{% url 'mfa_add_webauthn' %}">Passkey hinzufügen</a> ·
+        <a href="{% url 'mfa_index' %}">Zurück zur Zwei-Faktor-Anmeldung</a>{% endelement %}
+{% endblock %}

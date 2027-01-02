@@ -20,6 +20,15 @@ python manage.py runserver 127.0.0.1:8123 --noreload &
 python docs/anleitung-vorstand/werkzeuge/fotos_vorstand.py . /tmp/bilder_vorstand
 ```
 
+Bilder zur Zwei-Faktor-Anmeldung (App und Passkey): Die Testinstanz muss dafür unter
+`http://localhost:8123` laufen (Passkeys verlangen einen Hostnamen, keine IP-Adresse);
+Chrome simuliert das Gerät selbst:
+
+```sh
+python manage.py runserver localhost:8123 --noreload &
+python docs/anleitung-vorstand/werkzeuge/fotos_passkey.py /tmp/bilder_vorstand
+```
+
 Danach Ränder abschneiden (Webseite: x = 250 … 1950; Verwaltung je nach Bild) und
 nach `bilder/` kopieren. Das Konto `vera.vorsitz` nutzt ein festes Testgeheimnis für
 die Zwei-Faktor-Anmeldung (`vorstand_daten.py`) – nur für die Testinstanz.

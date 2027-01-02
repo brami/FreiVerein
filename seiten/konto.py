@@ -88,9 +88,45 @@ class KontoAdapter(DefaultAccountAdapter):
         return time.time() - records[-1]["at"] < account_settings.REAUTHENTICATION_TIMEOUT
 
 
+# Zweiter Faktor: App oder Passkey, beide gleichwertig (Wiederherstellungscodes zählen nicht,
+# sie sind nur der Rückfall)
+ZWEITE_FAKTOREN = ["totp", "webauthn"]
+
+# Vorschlag für den Namen eines neuen Passkeys, aus der Kennung des Browsers
+_GERAETE = (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Macintosh", "Mac"),
+            ("Windows", "Windows"), ("Linux", "Linux"))
+
+
+def zweite_faktoren(user) -> dict:
+    """Eingerichtete zweite Faktoren: {"app": bool, "passkeys": Anzahl}."""
+    from allauth.mfa.models import Authenticator
+
+    arten = list(Authenticator.objects.filter(user=user, type__in=ZWEITE_FAKTOREN)
+                 .values_list("type", flat=True))
+    return {"app": "totp" in arten, "passkeys": arten.count("webauthn")}
+
+
 class MfaAdapter(DefaultMFAAdapter):
     def get_totp_issuer(self):
         return webseite().name
+
+    def get_public_key_credential_rp_entity(self):
+        # Name, den iPhone, Android usw. beim Passkey anzeigen (statt des Hostnamens)
+        return {**super().get_public_key_credential_rp_entity(), "name": webseite().name}
+
+    def generate_authenticator_name(self, user, type):
+        from allauth.core import context
+        from allauth.mfa.models import Authenticator
+
+        if type != Authenticator.Type.WEBAUTHN:
+            return super().generate_authenticator_name(user, type)
+        kennung = context.request.headers.get("User-Agent", "") if context.request else ""
+        name = next((n for merkmal, n in _GERAETE if merkmal in kennung), "Passkey")
+        vorhanden = {a.wrap().name for a in Authenticator.objects.filter(user=user, type=type)}
+        vorschlag, nr = name, 2
+        while vorschlag in vorhanden:
+            vorschlag, nr = f"{name} {nr}", nr + 1
+        return vorschlag
 
 
 # ------------------------------------------------- Vereinsadresse (Postfach)
@@ -167,7 +203,8 @@ def mails_werden_verschickt() -> bool:
 # --------------------------------------------------- Zwei-Faktor-Pflicht
 
 class ZweiFaktorPflichtMiddleware:
-    """Vorstand und Administratoren müssen die Zwei-Faktor-Anmeldung einrichten.
+    """Vorstand und Administratoren müssen die Zwei-Faktor-Anmeldung einrichten
+    (Authenticator-App oder Passkey).
 
     Bis dahin führt jede Seite zur Einrichtung. Erreichbar bleiben nur die
     Konto-Seiten (Einrichtung, Abmelden, Passwort) und statische Dateien.
@@ -189,12 +226,14 @@ class ZweiFaktorPflichtMiddleware:
                 and rechte.darf_bearbeiten(user)
                 and not request.path.startswith(self.FREI)
                 and not request.path.startswith(self.HINTERGRUND)
-                and not is_mfa_enabled(user, ["totp"])):
+                and not is_mfa_enabled(user, ZWEITE_FAKTOREN)):
             # Hinweis, warum man hier landet (wird auf der Einrichtungsseite angezeigt)
             messages.info(request, "Wer Seiten bearbeiten darf, muss die Zwei-Faktor-Anmeldung "
-                                   "verwenden. Bitte richten Sie sie jetzt ein; danach können "
+                                   "verwenden. Bitte richten Sie sie jetzt ein – mit einer "
+                                   "Authenticator-App oder einem Passkey; danach können "
                                    "Sie die Webseite wie gewohnt nutzen.")
-            return redirect("mfa_activate_totp")
+            # Übersicht mit beiden Möglichkeiten (nicht direkt die App-Einrichtung)
+            return redirect("mfa_index")
         return self.get_response(request)
 
 
@@ -229,7 +268,7 @@ def konto(request):
     from .mail import mail_kontext
 
     return render(request, "konto/uebersicht.html", {
-        "zwei_faktor": is_mfa_enabled(request.user, ["totp"]),
+        "zwei_faktor": zweite_faktoren(request.user),
         "pflicht": settings.FV_ZWEI_FAKTOR_PFLICHT and rechte.darf_bearbeiten(request.user),
         "profil": profil,
         "zustellung_form": form,

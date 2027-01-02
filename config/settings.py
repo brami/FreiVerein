@@ -142,7 +142,15 @@ ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False   # keine Mail mit Registrierungsangebot 
 # Reverse Proxy (-x) „Absender, Proxy“ (2). Gezählt wird von rechts, vom Absender
 # vorgetäuschte Einträge davor zählen nicht. Setzt setup-server-fv-web.sh.
 ALLAUTH_TRUSTED_PROXY_COUNT = int(env("FV_TRUSTED_PROXY_COUNT", "1"))
-MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+# Zweiter Faktor: Authenticator-App oder Passkey (gleichwertig), Wiederherstellungscodes als
+# Rückfall. Das Passwort bleibt immer erster Schritt – keine Anmeldung nur mit Passkey, u. a.
+# weil das Postfach (IMAP/SMTP) weiter das Passwort braucht.
+MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
+MFA_PASSKEY_LOGIN_ENABLED = False
+MFA_PASSKEY_SIGNUP_ENABLED = False
+# Passkey nur mit Entsperren des Geräts (Fingerabdruck, Gesicht, PIN) – sonst wäre der zweite
+# Faktor nur „Gerät liegt in der Nähe“
+MFA_WEBAUTHN_USER_VERIFICATION = "required"
 # allauth sperrt die Zwei-Faktor-Einrichtung, solange eine Adresse „nicht bestätigt“ ist
 # (Schutz bei Selbstregistrierung). Hier gibt es keine Registrierung, die Adressen trägt
 # der Vorstand ein – und Einladung/„Passwort vergessen“ legen sie unbestätigt an.
