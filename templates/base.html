@@ -42,6 +42,7 @@
               {% if fv_darf_bearbeiten %}
                 <li><a href="{% url 'newsletter_uebersicht' %}">Newsletter</a></li>
                 <li><a href="{% url 'mail_uebersicht' %}">Mail</a></li>
+                <li><a href="{% url 'benutzer_uebersicht' %}">Benutzer</a></li>
                 <li><a href="{% url 'admin:index' %}">Verwaltung</a></li>
               {% endif %}
               <li><form method="post" action="{% url 'account_logout' %}">{% csrf_token %}

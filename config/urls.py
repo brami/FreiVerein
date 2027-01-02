@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import include, path, reverse
 from django.views.generic import RedirectView
 
-from seiten import mail, newsletter, bearbeiten, formular_views, konto, rechte, views
+from seiten import benutzer, mail, newsletter, bearbeiten, formular_views, konto, rechte, views
 
 # Die Verwaltung liegt nicht unter /admin/, um automatisierte Angriffe zu erschweren.
 ADMIN_PFAD = os.environ.get("FV_ADMIN_PFAD", "verwaltung/")
@@ -57,6 +57,7 @@ urlpatterns = [
     path("konto/mail/plus/<int:pk>/", mail.plus_sperren, name="mail_plus_sperren"),
     path("konto/mail/postfach.mobileconfig", mail.einrichtungsprofil, name="mail_einrichtungsprofil"),
     path("mail/", mail.uebersicht, name="mail_uebersicht"),
+    path("benutzer/", benutzer.uebersicht, name="benutzer_uebersicht"),
     # E-Mail-Adressen pflegt der Vorstand; Registrierung gibt es nicht
     path("konto/email/", RedirectView.as_view(pattern_name="konto")),
     path("konto/", include("allauth.urls")),
