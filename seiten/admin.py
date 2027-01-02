@@ -128,6 +128,26 @@ class MenuepunktAdmin(NurVorstand, SimpleHistoryAdmin):
         return f"ab {obj.stufe.name}" if obj.stufe_id else "alle"
 
 
+class NurMitMailserver:
+    """Mail-Verwaltung (Verteiler, Ablage, Adresssperren) nur, wenn die Webseite einen eigenen
+    Mailserver hat – sonst nicht in der Verwaltung und nicht aufrufbar."""
+
+    def has_module_permission(self, request):
+        return mail.mail_aktiv() and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return mail.mail_aktiv() and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request, *args):
+        return mail.mail_aktiv() and super().has_add_permission(request, *args)
+
+    def has_change_permission(self, request, obj=None):
+        return mail.mail_aktiv() and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return mail.mail_aktiv() and super().has_delete_permission(request, obj)
+
+
 class NurAdministrator:
     def _admin(self, request):
         return request.user.is_active and request.user.is_superuser
@@ -149,7 +169,7 @@ class NurAdministrator:
 
 
 @admin.register(Ablage)
-class AblageAdmin(NurAdministrator, admin.ModelAdmin):
+class AblageAdmin(NurMitMailserver, NurAdministrator, admin.ModelAdmin):
     """Mail-Ablage: genau ein Eintrag, nur für Administratoren (Freigabe zum Lesen!)."""
 
     fields = ("aktiv", "tage", "leser")
@@ -168,7 +188,7 @@ class AblageAdmin(NurAdministrator, admin.ModelAdmin):
 
     def changelist_view(self, request, extra_context=None):
         from django.shortcuts import redirect
-        if not self._admin(request):
+        if not self._admin(request) or not mail.mail_aktiv():
             raise PermissionDenied
         return redirect("admin:seiten_ablage_change", Ablage.aktuell().pk)
 
@@ -360,8 +380,14 @@ class BenutzerAdmin(NurVorstand, UserAdmin):
     inlines = [ProfilInline, AliasInline]
 
     def get_inlines(self, request, obj):
+        if not mail.mail_aktiv():
+            return []              # Postfach und Aliase nur mit eigenem Mailserver
         # Aliase erst nach dem Anlegen (sie brauchen die Vereinsadresse)
         return self.inlines if obj is not None else [ProfilInline]
+
+    def get_list_display(self, request):
+        felder = super().get_list_display(request)
+        return felder if mail.mail_aktiv() else tuple(f for f in felder if f != "vereinsadresse")
     add_form = BenutzerAnlegenForm
     form = BenutzerAendernForm
     add_fieldsets = ((None, {"fields": ("username", "first_name", "last_name", "email",
@@ -386,7 +412,8 @@ class BenutzerAdmin(NurVorstand, UserAdmin):
             (None, {"fields": ("username",)}),
             ("Person", {"fields": ("first_name", "last_name", "email"),
                         "description": "E-Mail-Adresse = externe Adresse: für „Passwort vergessen“, "
-                                       "Einladungen und – je nach Einstellung – Vereinsmails."}),
+                                       "Einladungen und " + ("– je nach Einstellung – Vereinsmails."
+                                                             if mail.mail_aktiv() else "Newsletter.")}),
             ("Zugang", {"fields": ("is_active", "groups"),
                         "description": "Deaktivierte Konten können sich nicht anmelden "
                                        "und erhalten keine Newsletter."}),
@@ -473,6 +500,10 @@ class StufeAdmin(admin.ModelAdmin):
 class WebseiteAdmin(admin.ModelAdmin):
     """Name und feste Texte der Webseite – genau ein Eintrag, nur für Administratoren."""
 
+    def get_exclude(self, request, obj=None):
+        # Nutzungsordnung der Postfächer nur mit eigenem Mailserver
+        return None if mail.mail_aktiv() else ("nutzungsordnung",)
+
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name in ("akzentfarbe", "kopffarbe"):
             from django import forms
@@ -534,7 +565,7 @@ class VerteilerForm(forms.ModelForm):
 
 
 @admin.register(Verteiler)
-class VerteilerAdmin(NurVorstand, admin.ModelAdmin):
+class VerteilerAdmin(NurMitMailserver, NurVorstand, admin.ModelAdmin):
     form = VerteilerForm
     list_display = ("adresse", "beschreibung", "empfaenger_text", "offen", "archiv", "aktiv")
     list_filter = ("aktiv", "offen", "archiv")
@@ -560,7 +591,7 @@ class VerteilerAdmin(NurVorstand, admin.ModelAdmin):
 
 
 @admin.register(AdressSperre)
-class AdressSperreAdmin(NurVorstand, admin.ModelAdmin):
+class AdressSperreAdmin(NurMitMailserver, NurVorstand, admin.ModelAdmin):
     """Frei gewordene Adressen. Der Vorstand kann eine Sperre vorzeitig aufheben (löschen)."""
 
     list_display = ("adresse", "frei_ab", "user", "grund")

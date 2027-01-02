@@ -225,7 +225,8 @@ def test_kopf_und_seitenleiste_zugleich(client, seiten):
     assert ">Seitenmenü</button>" in h
 
 
-def test_konto_menue_aufklappbar(client):
+def test_konto_menue_aufklappbar(client, settings):
+    settings.FV_MAIL_DOMAIN = "verein.example"      # „Mail“ nur mit eigenem Mailserver
     u = User.objects.create_user("v", "v@example.org", "pw", first_name="Vera", last_name="Vorstand")
     u.groups.add(Group.objects.get(name="Vorstand"))
     client.force_login(u)

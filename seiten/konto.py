@@ -286,6 +286,7 @@ def kontext(request):
     w = webseite()
     return {
         "fv_darf_bearbeiten": rechte.darf_bearbeiten(user),
+        "fv_mail_aktiv": bool(settings.FV_MAIL_DOMAIN),   # eigener Mailserver (mail.mail_aktiv)
         "fv_webseite": w,
         "fv_quellcode": settings.FV_QUELLCODE_URL,
         # erst abgefragt, wenn eine Vorlage das Menü verwendet (nicht in der Verwaltung)

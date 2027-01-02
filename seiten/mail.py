@@ -61,6 +61,12 @@ from .models import (Abwesenheit, AdressSperre, Alias, Belegung, PlusAdresse, Pr
 logger = logging.getLogger(__name__)
 
 
+def mail_aktiv() -> bool:
+    """Hat diese Webseite einen eigenen Mailserver (Setup mit -M setzt FV_MAIL_DOMAIN)?
+    Ohne ihn blendet die Webseite alles Mail-Bezogene aus (Menü, Verwaltung, Benutzer)."""
+    return bool(settings.FV_MAIL_DOMAIN)
+
+
 def normal(adresse) -> str:
     return (adresse or "").strip().lower()
 
@@ -791,6 +797,8 @@ def _csv(name, kopf, zeilen):
 
 @nur_vorstand
 def uebersicht(request):
+    if not mail_aktiv():
+        return render(request, "mail/kein_mailserver.html")
     d = _teile()
     teil = request.GET.get("csv")
     if teil == "adressen":

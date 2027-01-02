@@ -10,6 +10,11 @@ from seiten.models import Kreis, Profil
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def mailserver(settings):
+    settings.FV_MAIL_DOMAIN = "verein.example"   # Webseite mit eigenem Mailserver
+
+
 def konto(name, gruppe="Mitglieder", vereins=None, **kw):
     u = User.objects.create_user(name, f"{name}@privat.example", "pw-12345-x", first_name=name.title(), **kw)
     if gruppe:
@@ -64,3 +69,13 @@ def test_csv_ohne_anmeldedaten(client):
     text = r.content.decode("utf-8-sig")
     assert text.splitlines()[0] == "Name;Benutzername;Stufe;Kreise;E-Mail;Vereinsadresse;Status"
     assert "mia@privat.example" in text and "admin1" in text
+
+
+def test_ohne_mailserver_keine_vereinsadresse(client, settings):
+    settings.FV_MAIL_DOMAIN = ""
+    konto("mia")
+    client.force_login(konto("chef", "Vorstand"))
+    html = client.get(reverse("benutzer_uebersicht")).content.decode()
+    assert "Vereinsadresse" not in html
+    csv = client.get(reverse("benutzer_uebersicht") + "?csv=benutzer").content.decode("utf-8-sig")
+    assert csv.splitlines()[0] == "Name;Benutzername;Stufe;Kreise;E-Mail;Status"
