@@ -320,3 +320,14 @@ def test_link_auf_seite_und_kopf(client, verein, seite):
     html = client.get(seite.get_absolute_url()).content.decode()
     assert reverse("newsletter_neu", args=[seite.pk]) in html
     assert reverse("newsletter_uebersicht") in html
+
+
+def test_administrator_bekommt_newsletter_nur_ueber_eigene_stufe(verein, seite):
+    """Variante 2 (02.01.2027): Administratoren bekommen Newsletter nur über ihre Stufen bzw. Kreise –
+    ein Betreuungskonto ohne Stufe nicht automatisch jeden Newsletter."""
+    betreuung = User.objects.create_superuser("betreuung", "betreuung@extern.example", "pw")
+    v = starten(seite, verein["vera"])                                   # alle Stufen der Seite
+    assert "betreuung" not in v.empfaenge.values_list("name", flat=True)
+    betreuung.groups.add(S(VORSTAND).gruppe)
+    v = starten(seite, verein["vera"], stufen=[S(VORSTAND)])
+    assert "betreuung" in v.empfaenge.values_list("name", flat=True)
