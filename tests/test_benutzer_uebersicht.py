@@ -27,40 +27,40 @@ def test_nur_mit_bearbeitungsrecht(client):
     assert "Benutzer</a>" not in client.get("/").content.decode()
 
 
-def test_vorstand_sieht_stufen_kreise_status(client):
+def test_vorstand_sieht_alle_mit_stufen_kreisen_status(client):
     chef = konto("chef", "Vorstand", vereins="chef@verein.example")
     chef.last_login = timezone.now()
     chef.save()
     mia = konto("mia")
     weg = konto("weg", is_active=False)
     konto("ohne", gruppe=None)
-    User.objects.create_superuser("admin1", "admin1@example.org", "x")
+    admin = User.objects.create_superuser("admin1", "admin1@example.org", "x")
+    admin.groups.add(Group.objects.get(name="Vorstand"))
     k = Kreis.objects.create(name="Kasse")
-    k.personen.add(mia, weg)
+    k.personen.add(mia, weg, admin)
     client.force_login(chef)
     r = client.get(reverse("benutzer_uebersicht"))
     assert r.status_code == 200
     html = r.content.decode()
     assert "chef@verein.example" in html and "mia@privat.example" in html
     assert "eingeladen, noch nicht angemeldet" in html and "deaktiviert" in html
-    assert "admin1" not in html                                     # Administratorkonten nicht für den Vorstand
+    assert "admin1" in html                                          # auch Administratoren, mit Stufe
     assert "Letzte Anmeldung" not in html and "Zwei-Faktor" not in html
+    assert "/verwaltung/" not in html.split("<h1>Benutzer</h1>")[1]   # reine Übersicht, keine Bearbeiten-Links
     assert "Kasse" in html and "Weg (deaktiviert)" in html
     zeilen = r.context["zeilen"]
-    assert [z["user"].username for z in zeilen][0] == "chef"        # höchste Stufe zuerst
+    a = next(z for z in zeilen if z["user"].username == "admin1")
+    assert [s.name for s in a["stufen"]] == ["Vorstand"]
     assert next(z for z in zeilen if z["user"].username == "mia")["kreise"] == [k]
     assert r.context["ohne_stufe"] == 1
     assert "Benutzer</a>" in client.get("/").content.decode()       # Menüpunkt
 
 
-def test_administrator_sieht_anmeldung_und_zwei_faktor_und_csv(client):
+def test_csv_ohne_anmeldedaten(client):
     konto("mia")
-    admin = User.objects.create_superuser("admin1", "admin1@example.org", "x")
-    client.force_login(admin)
-    html = client.get(reverse("benutzer_uebersicht")).content.decode()
-    assert "Letzte Anmeldung" in html and "Zwei-Faktor" in html and "admin1" in html
+    client.force_login(User.objects.create_superuser("admin1", "admin1@example.org", "x"))
     r = client.get(reverse("benutzer_uebersicht") + "?csv=benutzer")
     assert r["Content-Type"].startswith("text/csv")
     text = r.content.decode("utf-8-sig")
-    assert text.splitlines()[0].startswith("Name;Benutzername;Stufe;Kreise;E-Mail;Vereinsadresse;Status;Letzte")
-    assert "mia@privat.example" in text
+    assert text.splitlines()[0] == "Name;Benutzername;Stufe;Kreise;E-Mail;Vereinsadresse;Status"
+    assert "mia@privat.example" in text and "admin1" in text
