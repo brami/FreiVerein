@@ -17,6 +17,11 @@ from seiten.models import Profil, profil_von, zustelladresse
 
 pytestmark = pytest.mark.django_db
 
+
+@pytest.fixture(autouse=True)
+def mailserver(settings):
+    settings.FV_MAIL_DOMAIN = "verein.example"   # Webseite mit eigenem Mailserver
+
 ARGON2 = ["seiten.passwort.Argon2DovecotHasher", "django.contrib.auth.hashers.PBKDF2PasswordHasher"]
 PW = "Ein-gutes-Passwort-2026"
 

@@ -545,6 +545,12 @@ verteilt nach dem Domainnamen. Ein eigener Mailserver braucht je Installation ei
 % ==================================================================
 \section{Mailserver einrichten -- Schritt für Schritt}\label{sec:mail}
 
+Ohne Mailserver (kein \cmd{FV\_MAIL\_DOMAIN} in \cmd{/etc/fv-web/env}) blendet die
+Webseite alles Mail-Bezogene aus: den Menüpunkt \emph{Mail}, Verteiler, Mail-Ablage und
+Adresssperren in der Verwaltung, den Bereich \emph{Postfach und Vereinsmails} beim
+Benutzer, die Spalte \emph{Vereinsadresse} und die Nutzungsordnung der Postfächer.
+Nach dem Setup mit \cmd{-M} erscheint alles automatisch.
+
 Den Mailserver richtet das Einrichtungsskript mit \cmd{-M} ein. Einiges lässt sich
 aber nur \textbf{von Hand} erledigen: Einträge im DNS (bei SchlundTech), der
 Reverse-DNS-Eintrag beim Server-Anbieter und die Tests. Diese Schritte stehen hier

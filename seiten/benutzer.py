@@ -50,7 +50,9 @@ def daten(request) -> dict:
     kreise = []
     for k in Kreis.objects.prefetch_related("personen").order_by("name"):
         kreise.append((k, sorted(k.personen.all(), key=lambda p: (p.get_full_name() or p.username).lower())))
-    return {"zeilen": zeilen, "anzahl": anzahl, "ohne_stufe": ohne, "kreise": kreise,
+    from .mail import mail_aktiv
+
+    return {"zeilen": zeilen, "anzahl": anzahl, "ohne_stufe": ohne, "kreise": kreise, "mail": mail_aktiv(),
             "aktiv": sum(1 for z in zeilen if z["user"].is_active)}
 
 
@@ -59,11 +61,13 @@ def _csv(d):
     antwort["Content-Disposition"] = 'attachment; filename="benutzer.csv"'
     antwort.write("\ufeff")   # für Excel
     w = csv.writer(antwort, delimiter=";")
-    w.writerow(["Name", "Benutzername", "Stufe", "Kreise", "E-Mail", "Vereinsadresse", "Status"])
+    w.writerow(["Name", "Benutzername", "Stufe", "Kreise", "E-Mail"]
+               + (["Vereinsadresse"] if d["mail"] else []) + ["Status"])
     for z in d["zeilen"]:
         u = z["user"]
         w.writerow([z["name"], u.username, ", ".join(s.name for s in z["stufen"]),
-                    ", ".join(k.name for k in z["kreise"]), u.email, z["vereinsadresse"], z["status"]])
+                    ", ".join(k.name for k in z["kreise"]), u.email]
+                   + ([z["vereinsadresse"]] if d["mail"] else []) + [z["status"]])
     return antwort
 
 

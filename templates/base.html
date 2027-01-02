@@ -41,7 +41,7 @@
               <li><a href="{% url 'konto' %}">Mein Konto</a></li>
               {% if fv_darf_bearbeiten %}
                 <li><a href="{% url 'newsletter_uebersicht' %}">Newsletter</a></li>
-                <li><a href="{% url 'mail_uebersicht' %}">Mail</a></li>
+                {% if fv_mail_aktiv %}<li><a href="{% url 'mail_uebersicht' %}">Mail</a></li>{% endif %}
                 <li><a href="{% url 'benutzer_uebersicht' %}">Benutzer</a></li>
                 <li><a href="{% url 'admin:index' %}">Verwaltung</a></li>
               {% endif %}
