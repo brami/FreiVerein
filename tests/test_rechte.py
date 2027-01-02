@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, User
 from django.core.files.base import ContentFile
 from django.urls import reverse
 
-from seiten import rechte
+from seiten import newsletter, rechte
 from seiten.models import Anhang, Seite
 from tests.hilfen import FOERDERMITGLIEDER, MITGLIEDER, OEFFENTLICH, RANG, STUFEN, VORSTAND, stufe as S
 
@@ -115,34 +115,34 @@ def test_startseite_nach_datum_absteigend(client):
     assert html.index("Neu") < html.index("Alt")
 
 
+def _newsletter(seite, ohne_stufe=False):
+    """Empfänger wie beim echten Versand: alle Stufen, an die die Seite gehen darf."""
+    return {u.username for u, _ in newsletter.empfaenger(seite, newsletter.stufen_fuer(seite),
+                                                           ohne_stufe=ohne_stufe)}
+
+
 @pytest.mark.parametrize("stufe,erwartet", [
-    (OEFFENTLICH, {"ohne_gruppe", "foerdermitglied", "mitglied", "vorstand", "superuser"}),
-    (FOERDERMITGLIEDER, {"foerdermitglied", "mitglied", "vorstand", "superuser"}),
-    (MITGLIEDER, {"mitglied", "vorstand", "superuser"}),
-    (VORSTAND, {"vorstand", "superuser"}),
+    # Administratoren nur über eine eigene Stufe – ohne Stufe wie jedes Konto ohne Stufe
+    (OEFFENTLICH, {"ohne_gruppe", "foerdermitglied", "mitglied", "vorstand", "superuser", "ohnemail"}),
+    (FOERDERMITGLIEDER, {"foerdermitglied", "mitglied", "vorstand", "ohnemail"}),
+    (MITGLIEDER, {"mitglied", "vorstand", "ohnemail"}),
+    (VORSTAND, {"vorstand"}),
 ])
 def test_newsletter_empfaenger(stufe, erwartet):
     for art in BENUTZERARTEN:
         benutzer(art)
     ohne_mail = User.objects.create_user("ohnemail", "", "pw")
     ohne_mail.groups.add(Group.objects.get(name="Mitglieder"))
-
     seite = Seite.objects.create(titel="Einladung", stufe=S(stufe))
-    mit, ohne = rechte.newsletter_empfaenger(seite)
-
-    assert set(mit.values_list("username", flat=True)) == erwartet
-    if RANG[stufe] <= RANG[MITGLIEDER]:
-        assert list(ohne.values_list("username", flat=True)) == ["ohnemail"]
-    else:
-        assert not ohne.exists()
+    assert _newsletter(seite, ohne_stufe=(stufe == OEFFENTLICH)) == erwartet
 
 
 def test_benutzer_in_mehreren_gruppen_nur_einmal_empfaenger():
     u = benutzer("vorstand")
     u.groups.add(Group.objects.get(name="Mitglieder"))
     seite = Seite.objects.create(titel="Info", stufe=S(FOERDERMITGLIEDER))
-    mit, _ = rechte.newsletter_empfaenger(seite)
-    assert list(mit.values_list("username", flat=True)) == ["vorstand"]
+    liste = newsletter.empfaenger(seite, newsletter.stufen_fuer(seite))
+    assert [x.username for x, _ in liste] == ["vorstand"]
 
 
 @pytest.mark.parametrize("art,erlaubt", [

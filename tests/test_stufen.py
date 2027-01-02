@@ -13,7 +13,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.db.models import ProtectedError
 from django.urls import reverse
 
-from seiten import rechte
+from seiten import newsletter, rechte
 from seiten.forms import SeiteForm
 from seiten.models import Seite, Stufe
 from tests.hilfen import MITGLIEDER, VORSTAND, stufe as S
@@ -100,8 +100,9 @@ def test_newsletter_empfaenger_mit_eigener_stufe():
     person("max", S(MITGLIEDER))
     person("bea", betreuer)
     person("vera", S(VORSTAND))
-    mit, _ = rechte.newsletter_empfaenger(Seite.objects.create(titel="x", stufe=betreuer))
-    assert set(mit.values_list("username", flat=True)) == {"bea", "vera"}
+    seite = Seite.objects.create(titel="x", stufe=betreuer)
+    liste = newsletter.empfaenger(seite, newsletter.stufen_fuer(seite))
+    assert {u.username for u, _ in liste} == {"bea", "vera"}
 
 
 def test_formular_reihenfolge_oeffentlich_und_vorschlag():

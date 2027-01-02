@@ -109,13 +109,3 @@ def leser(seite):
         alle = alle.filter(bearbeiter | Q(kreise=seite.kreis_id)).distinct()
     return alle
 
-
-def newsletter_empfaenger(seite):
-    """Empfänger eines Newsletters: alle aktiven Benutzer, die die Seite sehen dürfen.
-
-    Liefert (mit_email, ohne_email) als zwei Querysets.
-    """
-    alle = leser(seite)
-    ohne = alle.filter(Q(email="") | Q(email__isnull=True))
-    mit = alle.exclude(pk__in=ohne.values("pk"))
-    return mit, ohne
