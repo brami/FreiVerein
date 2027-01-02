@@ -602,7 +602,19 @@ exec > >(tee -a "$REMOTE_LOG") 2>&1
 log()  { printf '%s [%s] %s\n' "$(date '+%F %T')" "$(hostname)" "$*"; }
 step() { printf '\n%s [%s] ===== %s =====\n' "$(date '+%F %T')" "$(hostname)" "$*"; }
 trap 'log "FEHLER in Zeile $LINENO (Exit-Code $?)"' ERR
-apt_install() { apt-get install -y -q --no-install-recommends "$@"; }
+# Läuft gerade ein automatisches Update (unattended-upgrades), ist die Paketverwaltung gesperrt:
+# bis zu 10 Minuten warten statt abbrechen (02.01.2027)
+apt_warten() {
+  local i
+  for ((i = 0; i < 120; i++)); do
+    pgrep -x 'unattended-upgr|apt-get|apt|dpkg' >/dev/null || return 0
+    (( i == 0 )) && log "Paketverwaltung beschäftigt (automatische Updates?) – warte bis zu 10 Minuten …"
+    sleep 5
+  done
+  log "Paketverwaltung nach 10 Minuten noch belegt – versuche es trotzdem."
+}
+APT_SPERRE=(-o DPkg::Lock::Timeout=600)
+apt_install() { apt_warten; apt-get "${APT_SPERRE[@]}" install -y -q --no-install-recommends "$@"; }
 
 SVC=fvweb                       # Dienstbenutzer und Datenbank
 BASE=/srv/fv-web
@@ -636,8 +648,9 @@ phase_base() {
   log "System: $PRETTY_NAME | Kernel: $(uname -r)"
 
   step "System aktualisieren und Pakete installieren"
-  apt-get update -q
-  apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+  apt_warten
+  apt-get "${APT_SPERRE[@]}" update -q
+  apt-get "${APT_SPERRE[@]}" -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
   apt_install ca-certificates curl sudo dbus ufw fail2ban python3-systemd \
               unattended-upgrades apt-listchanges jq bind9-dnsutils rsync restic git \
               python3 python3-venv postgresql caddy
