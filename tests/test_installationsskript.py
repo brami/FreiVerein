@@ -622,3 +622,17 @@ def test_mail_bericht_ohne_rotierte_protokolle(tmp_path):
     r = _bericht_lauf(tmp_path, "2027-01-01", "--ausgeben", rotiert=False)
     assert r.returncode == 0, r.stderr
     assert "Bericht für 2027-01-01" in r.stdout
+
+
+def test_apt_wartet_auf_automatische_updates():
+    """02.01.2027: unattended-upgrades hielt die Sperre, das Setup brach sofort ab (Code 100)."""
+    assert "APT_SPERRE=(-o DPkg::Lock::Timeout=600)" in TEXT
+    inst = next(z for z in TEXT.splitlines() if z.startswith("apt_install()"))
+    assert "apt_warten;" in inst and '"${APT_SPERRE[@]}"' in inst
+    for z in TEXT.splitlines():
+        if z.strip().startswith("apt-get ") and "install" not in z:
+            assert '"${APT_SPERRE[@]}"' in z, z
+    r = subprocess.run(["bash", "-c", "set -Eeuo pipefail\nlog(){ :; }\npgrep(){ return 1; }\n"
+                        + _funktion(TEXT, "apt_warten") + "\napt_warten && echo frei"],
+                       capture_output=True, text=True)
+    assert r.stdout.strip() == "frei", r.stderr
