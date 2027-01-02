@@ -14,7 +14,7 @@ Nummern werden nicht neu vergeben.
   Authenticator-App (eines genügt, auch für die Pflicht; beides und mehrere Passkeys möglich);
   Passwort bleibt immer erster Schritt, Entsperren am Gerät Pflicht (`required`). Eigene Seiten für
   Übersicht, Anmeldung, Passkeys (Begriff „Passkey“ statt „Sicherheitsschlüssel“), Tests mit
-  simuliertem Gerät, Anleitungen. E-Mail-Code als zweiter Faktor vorerst nicht (Entscheidung 01.01.2027)
+  simuliertem Gerät, Anleitungen; auf biko und deb-support mit echten Geräten getestet. E-Mail-Code als zweiter Faktor vorerst nicht (Entscheidung 01.01.2027)
 - [ ] **FV-11b** (Niedrig) Anmeldung nur mit Passkey (`MFA_PASSKEY_LOGIN_ENABLED`) als Option je
   Webseite, z. B. für Kunden ohne Vereinspostfach. Dann mit deutlichem Hinweis, dass das Passwort fürs
   Mailprogramm weiter gilt. Vorerst nicht gewünscht (jede Anmeldung mit Passwort)
